@@ -902,6 +902,10 @@ Response data: `enabled`, `demoAccountEmail`, `anchorDate`, `deliveredStage`, `l
 
 회의록(`mn_<PK>`)의 소유권을 확인한 뒤 AI 모듈 `POST /tasks/extract`로 할 일을 뽑아 DRAFT로 저장.
 
+### POST /api/tasks/from-note/{noteId}/items
+
+사람이 나중에 추가한 약속·다음 접촉만 할 일로 만든다. 본문 `{ "evidences": ["원문 근거", …] }`. 확정 전 회의록만 되고, 고른 항목만 AI 모듈에 보내 이미 만든 할 일과 겹치지 않는다.
+
 ### POST /api/tasks
 
 사람이 직접 추가. `noteId=null`, `status=DRAFT`, `taskTypeSource=HUMAN`.

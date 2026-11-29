@@ -23,6 +23,7 @@ AI 호출은 DB 트랜잭션 밖에서 수행한다. 유료 API는 사용하지 
 | GET `/api/tasks` | 본인 소유 할 일 목록 |
 | GET `/api/tasks/{id}` | task + HTTP ETag (CORS 노출 포함) |
 | POST `/api/tasks/from-note/{noteId}` | B 서비스로 소유권 확인 → AI 추출 → DRAFT 저장 |
+| POST `/api/tasks/from-note/{noteId}/items` | 사람이 추가한 약속·다음 접촉(근거로 지정)만 추출 → DRAFT 저장. 확정 전 회의록만 |
 | POST `/api/tasks` | task 계약 본문으로 직접 추가. noteId=null, status=DRAFT, taskTypeSource=HUMAN |
 | PUT `/api/tasks/{id}` | 전체 task 본문 + 필수 If-Match 헤더로 사람 수정·확정 |
 | GET `/api/tasks/revisions/pending` | 본인 수정 기록 전달 대기본, revision 계약 배열 |

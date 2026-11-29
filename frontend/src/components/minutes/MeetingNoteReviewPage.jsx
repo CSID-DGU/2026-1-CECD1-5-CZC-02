@@ -10,7 +10,9 @@ import {
 } from '../../api/meetingNotes';
 import { getApiErrorMessage } from '../../api/errors';
 import { getMe } from '../../api/auth';
-import { importTasks, listTasks, saveUnchanged } from '../tasks/taskApi';
+import { importTaskItems, importTasks, listTasks, saveUnchanged } from '../tasks/taskApi';
+import { MissedLinesPanel } from './MissedLinesPanel';
+import { findMissedLines, itemsWithoutTask, loadDismissed, saveDismissed, toItem } from './missedLines';
 import {
   ARCHIVE_CONFIRM_MESSAGE,
   FIELD_DEFS,
@@ -114,6 +116,11 @@ export function MeetingNoteReviewPage() {
   const [identityItems, setIdentityItems] = useState([]);
   const [identityLoaded, setIdentityLoaded] = useState(false);
   const [showLinkWarning, setShowLinkWarning] = useState(false);
+  const [showMissedWarning, setShowMissedWarning] = useState(false);
+  const [dismissed, setDismissed] = useState(() => ({ noteId, lines: loadDismissed(noteId) }));
+  const dismissedLines = dismissed.noteId === noteId ? dismissed.lines : loadDismissed(noteId);
+  const missedRef = useRef(null);
+  const running = useRef(false);
   const participantsRef = useRef(null);
 
   const handleIdentityItems = useCallback((items, loaded) => {
@@ -235,6 +242,20 @@ export function MeetingNoteReviewPage() {
   );
   const suggestedNames = [...new Set(counterpartSuggestions.map(({ name }) => name))].join(', ');
 
+  // 메모에는 있는데 회의록에 안 들어간 줄 (규칙). 메일은 서명·인용이 섞여 있어 메모에서만 본다.
+  const foundLines = useMemo(() => {
+    if (!meetingNote || isLight || meetingNote.status !== 'DRAFT' || archived || note?.source?.sourceType !== 'MEETING_NOTE') {
+      return [];
+    }
+    return findMissedLines(content, fields);
+  }, [meetingNote, isLight, archived, note, content, fields]);
+  const missedLines = foundLines.filter((line) => !dismissedLines.includes(line.text));
+  const hiddenCount = foundLines.length - missedLines.length;
+  // 사람이 항목을 직접 추가하면 할 일이 없는 약속이 생긴다
+  const untasked = tasks && meetingNote && !isLight && meetingNote.status === 'DRAFT' && !archived && tasks.length > 0
+    ? itemsWithoutTask(fields, tasks).filter((item) => item.text.trim())
+    : [];
+
   // 고친 문항만 보낸다. 서버가 바뀐 값마다 수정 기록(revision)을 남긴다.
   const saveChanges = async () => {
     if (!isDirty) {
@@ -272,6 +293,11 @@ export function MeetingNoteReviewPage() {
   }, [isDirty]);
 
   const runAction = async (action) => {
+    // 빠르게 두 번 누르면 화면이 잠기기 전에 요청이 두 번 나간다
+    if (running.current) {
+      return;
+    }
+    running.current = true;
     setIsSaving(true);
     setActionMessage('');
     try {
@@ -279,9 +305,56 @@ export function MeetingNoteReviewPage() {
     } catch (error) {
       setActionMessage(error.response ? getApiErrorMessage(error) : error.message);
     } finally {
+      running.current = false;
       setIsSaving(false);
     }
   };
+
+  // 할 일로 만들 약속·다음 접촉만 C에 넘긴다. 같은 근거의 할 일이 이미 있으면(취소한 것 포함) 겹치므로 만들지 않는다
+  const createTasksFor = async (evidences) => {
+    const existing = new Set((await fetchNoteTasks()).map((task) => task.evidence));
+    const missing = evidences.filter((evidence) => !existing.has(evidence));
+    if (missing.length > 0) {
+      await importTaskItems(noteId, missing);
+      setTasks(await fetchNoteTasks());
+    }
+    return missing.length;
+  };
+
+  const handleAddMissed = (lines) => runAction(async () => {
+    const next = cloneFields(fields);
+    const added = lines.map(({ text, target }) => toItem(text, target));
+    added.forEach(({ field, item }) => { next[field] = [...next[field], item]; });
+    if (hasEmptyText(next, perPerson)) {
+      throw new Error('내용이 빈 항목이 있어요. 채우거나 삭제해 주세요.');
+    }
+    const changed = FIELD_DEFS.map(({ key }) => key).filter((key) => !sameJson(next[key], meetingNote.fields[key]));
+    applyNote(await updateMeetingNote(noteId, { fields: Object.fromEntries(changed.map((key) => [key, next[key]])) }));
+    const promised = added.filter(({ field }) => ['commitments', 'nextContact'].includes(field)).map(({ item }) => item.evidence);
+    try {
+      const created = await createTasksFor(promised);
+      setActionMessage(created > 0 ? `회의록에 ${added.length}개를 넣고 할 일 ${created}건을 만들었어요. 할 일을 확인해 주세요.` : `회의록에 ${added.length}개를 넣었어요.`);
+    } catch (error) {
+      throw new Error(`회의록에는 넣었지만 할 일을 만들지 못했어요. 오른쪽 "할 일 만들기"를 다시 눌러 주세요. (${getApiErrorMessage(error)})`, { cause: error });
+    }
+  });
+
+  const handleDismissMissed = (text) => {
+    const lines = [...dismissedLines, text];
+    setDismissed({ noteId, lines });
+    saveDismissed(noteId, lines);
+  };
+
+  const handleShowDismissed = () => {
+    setDismissed({ noteId, lines: [] });
+    saveDismissed(noteId, []);
+  };
+
+  const handleCreateUntasked = () => runAction(async () => {
+    await saveChanges();
+    await createTasksFor(untasked.map((item) => item.evidence));
+    setActionMessage('할 일을 만들었어요. 확인해 주세요.');
+  });
 
   const handleLater = () => runAction(async () => {
     await saveChanges();
@@ -299,6 +372,11 @@ export function MeetingNoteReviewPage() {
 
   // 참석자를 연결하지 않고 확정하면 사람 이력에 남지 않고 나중에 고칠 수도 없어서 한 번 묻는다
   const requestConfirm = () => {
+    if (missedLines.length > 0 && !showMissedWarning) {
+      setShowMissedWarning(true);
+      return;
+    }
+    setShowMissedWarning(false);
     if (unlinked.length > 0) {
       setShowLinkWarning(true);
       return;
@@ -409,6 +487,15 @@ export function MeetingNoteReviewPage() {
 
           <Card title="회의록" subtitle={isLight ? '여러 명 방문 · 사람별 3칸' : null}>
             <div className="space-y-4">
+              <div ref={missedRef} className="scroll-mt-4">
+                <MissedLinesPanel lines={missedLines} busy={isSaving} onAdd={handleAddMissed} onDismiss={handleDismissMissed} onSelect={setSelectedEvidence} />
+                {hiddenCount > 0 && (
+                  <button type="button" onClick={handleShowDismissed} className="mt-1 text-[11px] text-slate-500 hover:underline">
+                    "넣지 않기"로 숨긴 줄 {hiddenCount}개 다시 보기
+                  </button>
+                )}
+              </div>
+
               <div ref={participantsRef} className="scroll-mt-4">
                 <ParticipantCandidatesPanel
                   participants={meetingNote.participants}
@@ -500,6 +587,14 @@ export function MeetingNoteReviewPage() {
                 상대방이 빈 할 일 {counterpartSuggestions.length}건에 {suggestedNames} 채우기
               </button>
             )}
+            {untasked.length > 0 && !readOnly && (
+              <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-900">
+                <p>할 일이 없는 약속·다음 접촉이 {untasked.length}건 있어요: {untasked.map((item) => item.text).join(', ')}</p>
+                <button type="button" onClick={handleCreateUntasked} disabled={isSaving} className="mt-1 font-semibold text-blue-700 hover:underline disabled:opacity-50">
+                  할 일 만들기
+                </button>
+              </div>
+            )}
             {tasks === null ? (
               <p className="flex items-center gap-2 text-sm text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" /> 할 일을 불러오는 중…
@@ -526,6 +621,22 @@ export function MeetingNoteReviewPage() {
       </div>
 
       <div className="border-t border-slate-200 bg-white/90 px-6 py-3 backdrop-blur">
+        {showMissedWarning && missedLines.length > 0 && meetingNote.status === 'DRAFT' && !archived && (
+          <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
+            <div className="min-w-0 text-sm text-amber-900">
+              <p className="font-semibold">회의록에 안 들어간 줄이 {missedLines.length}개 있어요</p>
+              <p className="mt-0.5 text-xs">이대로 확정하면 그 줄은 할 일과 미팅 준비에 나오지 않고, 확정한 뒤에는 넣을 수 없어요.</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" onClick={() => { setShowMissedWarning(false); missedRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                빠진 줄 보기
+              </button>
+              <button type="button" disabled={isSaving} onClick={requestConfirm} className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+                이대로 확정
+              </button>
+            </div>
+          </div>
+        )}
         {showLinkWarning && unlinked.length > 0 && meetingNote.status === 'DRAFT' && !archived && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
             <div className="min-w-0 text-sm text-amber-900">

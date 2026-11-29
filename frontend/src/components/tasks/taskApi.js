@@ -6,6 +6,10 @@ export async function listTasks() { return (await api.get('/api/tasks')).data.da
 export async function importTasks(noteId) {
   return (await api.post(`/api/tasks/from-note/${encodeURIComponent(noteId)}`)).data.data;
 }
+/** 사람이 추가한 항목(근거로 지정)만 할 일로 만든다. 이미 만든 할 일은 다시 뽑지 않는다. */
+export async function importTaskItems(noteId, evidences) {
+  return (await api.post(`/api/tasks/from-note/${encodeURIComponent(noteId)}/items`, { evidences })).data.data;
+}
 export async function loadTask(id) {
   const response = await api.get(`/api/tasks/${encodeURIComponent(id)}`);
   const etag = response.headers.etag;
