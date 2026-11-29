@@ -398,6 +398,7 @@ export function SettingsPage() {
               disabled={isTogglingAuto}
               role="switch"
               aria-checked={autoEnabled}
+              aria-label="자동 수집·분석 모드"
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${
                 autoEnabled ? 'bg-gradient-to-r from-sky-500 to-indigo-500' : 'bg-slate-300'
               }`}

@@ -204,6 +204,13 @@ export function MeetingNoteReviewPage() {
     setTasks(await fetchNoteTasks());
   };
 
+  // 참석자가 한 명으로 정해졌을 때, 상대방이 빈 확인 전 할 일에 그 사람을 채운다. 확정은 여전히 하나씩 한다
+  const fillCounterpart = (personId) => runTaskAction(async () => {
+    for (const task of tasks.filter((item) => item.status === 'DRAFT' && !item.counterpartPersonId)) {
+      await saveTask({ ...task, counterpartPersonId: personId }, taskVersions.current.get(task.taskId));
+    }
+  });
+
   const meetingNote = note?.meetingNote;
   const content = note?.source?.content || '';
   const sentences = useMemo(() => splitSentences(content), [content]);
@@ -232,6 +239,9 @@ export function MeetingNoteReviewPage() {
   // 할 일 상대방 고르기용: 사람이 정해진 참석자만 (확정 전에는 저장된 인물 선택을 본다)
   const people = useMemo(() => reviewPeople(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
   const unlinked = useMemo(() => unlinkedParticipants(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
+
+  const emptyCounterparts = (tasks || []).filter((task) => task.status === 'DRAFT' && !task.counterpartPersonId).length;
+  const onlyPerson = people.length === 1 && unlinked.length === 0 ? people[0] : null;
 
   // 고친 문항만 보낸다. 서버가 바뀐 값마다 수정 기록(revision)을 남긴다.
   const saveChanges = async () => {
@@ -467,6 +477,16 @@ export function MeetingNoteReviewPage() {
               </button>
             </div>
             {taskMessage && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{taskMessage}</p>}
+            {onlyPerson && emptyCounterparts > 0 && !readOnly && (
+              <button
+                type="button"
+                onClick={() => fillCounterpart(onlyPerson.personId)}
+                disabled={isLoadingTasks}
+                className="mb-2 w-full rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+              >
+                상대방이 빈 할 일 {emptyCounterparts}건에 {onlyPerson.name} 채우기
+              </button>
+            )}
             {tasks === null ? (
               <p className="flex items-center gap-2 text-sm text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" /> 할 일을 불러오는 중…
@@ -523,7 +543,7 @@ export function MeetingNoteReviewPage() {
               </span>
             ) : (
               <span>
-                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 다음 접촉의 일정 등록은 <b>연결 예정</b>
+                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
                 {isDirty && <span className="ml-2 text-amber-700">· 저장 안 한 수정 있음</span>}
                 {confirmBlockedReason && <span className="mt-1 block text-xs text-amber-700">{confirmBlockedReason}</span>}
               </span>

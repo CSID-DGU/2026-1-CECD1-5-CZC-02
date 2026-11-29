@@ -5,6 +5,7 @@ import { getSources, getUnansweredSources } from '../api/sources';
 import { getAnalysesBySource } from '../api/analyses';
 import { getSalesmapRecordsByAnalysis } from '../api/salesmapRecords';
 import { getApiErrorMessage } from '../api/errors';
+import { InboxTabs } from './InboxTabs';
 
 function formatEmpty(value) {
   return value === null || value === undefined || value === '' || value === '-' ? '해당 없음' : value;
@@ -189,6 +190,7 @@ export function ProcessingHistoryPage() {
   return (
     <div className="h-full overflow-auto p-6 bg-gradient-to-b from-[#F6F8FC] to-[#EEF2F9]">
       <div className="max-w-6xl mx-auto space-y-5">
+        <InboxTabs />
         <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 shadow-[0_10px_40px_-18px_rgba(37,99,235,0.35)] backdrop-blur p-6">
           <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-blue-400/20 to-violet-400/10 blur-2xl" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">

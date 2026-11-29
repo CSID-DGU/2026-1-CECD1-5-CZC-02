@@ -12,7 +12,11 @@ export function LoginPage() {
     password: '',
     passwordConfirm: ''
   });
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState(() => {
+    const notice = sessionStorage.getItem('loginNotice') || '';
+    sessionStorage.removeItem('loginNotice');
+    return notice;
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -45,7 +49,7 @@ export function LoginPage() {
       }
 
       localStorage.setItem('accessToken', accessToken);
-      navigate('/dashboard');
+      navigate('/today');
     } catch (error) {
       const message = error.response?.data?.message || '요청 처리 중 오류가 발생했습니다.';
       setErrorMessage(message);

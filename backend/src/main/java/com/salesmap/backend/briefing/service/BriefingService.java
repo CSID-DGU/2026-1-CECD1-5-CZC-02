@@ -100,8 +100,8 @@ public class BriefingService {
                 .map(task -> new MorningBriefingResponse.BriefingItem(
                         task.taskId(), task.taskType(), task.content(), task.dueDate(), task.evidence(),
                         rules.items(task), task.noteId(), task.counterpartPersonId(),
-                        lookup.name(task.counterpartPersonId()), lookup.meetingAt(task.taskId()),
-                        MEETING_TYPES.contains(task.taskType())))
+                        lookup.name(task.counterpartPersonId()), lookup.slot(task.taskId()).at(),
+                        lookup.slot(task.taskId()).onCalendar(), MEETING_TYPES.contains(task.taskType())))
                 .toList();
     }
 
@@ -109,7 +109,7 @@ public class BriefingService {
     private final class Lookup {
         private final Long owner;
         private final Map<String, String> names = new HashMap<>();
-        private Map<String, String> times;
+        private Map<String, TaskScheduleLookup.Slot> times;
 
         private Lookup(Long owner) {
             this.owner = owner;
@@ -129,9 +129,9 @@ public class BriefingService {
             }
         }
 
-        private String meetingAt(String taskId) {
+        private TaskScheduleLookup.Slot slot(String taskId) {
             if (times == null) times = schedules.all(owner);
-            return times.get(taskId);
+            return times.getOrDefault(taskId, TaskScheduleLookup.Slot.NONE);
         }
     }
 }

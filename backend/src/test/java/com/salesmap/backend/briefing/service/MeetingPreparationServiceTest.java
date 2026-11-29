@@ -49,6 +49,7 @@ class MeetingPreparationServiceTest {
     void person() {
         when(people.get("p_1", OWNER)).thenReturn(new PersonDocument("p_1", "이가상", List.of(), "가상전자", null, "부장",
                 List.of(), List.of(), List.of(), List.of(), null, true));
+        when(schedules.find(any(), eq(OWNER))).thenReturn(TaskScheduleLookup.Slot.NONE);
         when(people.historyIds("p_1", OWNER)).thenReturn(Set.of("p_1", "p_9"));
     }
 
@@ -65,11 +66,12 @@ class MeetingPreparationServiceTest {
                 linked("t_6", "mn_2", "계약서 초안 송부", "2026-11-27", "CONFIRMED"),
                 linked("t_7", "mn_2", "투입 시기 회신 (고객 측) — 이행 여부 확인", null, "CONFIRMED"),
                 linked("t_8", "mn_2", "제안서 전달", "2026-11-25", "DONE"));
-        when(schedules.meetingAt("t_5", OWNER)).thenReturn("2026-11-30T14:00:00");
+        when(schedules.find("t_5", OWNER)).thenReturn(new TaskScheduleLookup.Slot("2026-11-30T14:00:00", true));
 
         MeetingPreparationResponse result = service.prepare("t_5", OWNER);
 
         assertThat(result.meetingAt()).isEqualTo("2026-11-30T14:00:00");
+        assertThat(result.onCalendar()).isTrue();
         assertThat(result.counterparts()).singleElement().satisfies(person -> assertThat(person.name()).isEqualTo("이가상"));
         assertThat(result.contacts()).isEqualTo(new MeetingPreparationResponse.Contacts(1, 1, "2026-11-20T10:00:00"));
         assertThat(result.summary()).extracting(MeetingPreparationResponse.Line::text)

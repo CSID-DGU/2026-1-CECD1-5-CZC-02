@@ -48,9 +48,11 @@ export function identityError(error) {
 // 기존 RULE 응답의 반복 안내도 후보별 근거와 분리해 참석자마다 한 번만 보여 준다.
 export function groupCandidateReasons(candidates = []) {
   const notice = reason => /^후보가 \d+명입니다\./u.test(reason);
+  // 후보마다 똑같이 붙는 설명은 후보 칸에서 빼고, 사람을 가르는 근거만 남긴다 (저장된 식별 결과는 그대로)
+  const common = reason => /^이 중 누구인지 확인해 주세요\./u.test(reason) || /로지스틱 모델로 함께 평가한 후보입니다\.$/u.test(reason);
   const visible = candidates.slice(0, 3);
   return {
     notices: [...new Set(visible.flatMap(candidate => (candidate.reasons || []).filter(notice)))],
-    candidates: visible.map(candidate => ({ ...candidate, reasons: (candidate.reasons || []).filter(reason => !notice(reason)) })),
+    candidates: visible.map(candidate => ({ ...candidate, reasons: (candidate.reasons || []).filter(reason => !notice(reason) && !common(reason)) })),
   };
 }

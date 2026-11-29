@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Settings, Search, LayoutDashboard, ClipboardList, ContactRound, UsersRound, ChevronDown, ChevronRight, Wind, KanbanSquare, FlaskConical, NotebookPen, ClipboardCheck, ListChecks, CalendarDays, Briefcase } from 'lucide-react';
-import jandiLogo from '../assets/잔디 로고 이미지 .jpg';
-import gmailLogo from '../assets/gmail로고 이미지 spaced.png';
+import { Settings, ContactRound, Wind, KanbanSquare, FlaskConical, NotebookPen, ClipboardCheck, ListChecks, Briefcase, Mail, Sun } from 'lucide-react';
 import { getMe } from '../api/auth';
 import { getIntegrations } from '../api/integrations';
 import { getDemoStatus } from '../api/demo';
@@ -12,9 +10,24 @@ import { listTalents } from '../api/talents';
 import { getTodayBriefing } from '../api/briefings';
 import { claimImmediateNotification, claimMorningBundle, getNotificationSettings } from '../api/notifications';
 import { buildMorningBundle, isPastMorningTime, kstDate } from './morningBundle';
+import { listTasks } from './tasks/taskApi';
+import { MENU, activeMenu, pageTitle as titleOf } from './menu';
+import { pendingSummary } from './today/todayUtils';
 import { ReminderModal } from './ReminderModal';
 import { ActivityProvider, ActivityToasts, AnalysisProgressChip } from './ActivityFeed';
 import { useActivityFeed } from './useActivityFeed';
+
+const MENU_ICONS = {
+  today: Sun,
+  notes: NotebookPen,
+  mail: Mail,
+  tasks: ListChecks,
+  people: ContactRound,
+  talents: Briefcase,
+  pipeline: KanbanSquare,
+  inbox: ClipboardCheck,
+  settings: Settings,
+};
 
 const THIRTY_MINUTES_STORAGE_PREFIX = 'schedule-30m-shown';
 
@@ -186,14 +199,14 @@ export function DashboardLayout({ children }) {
     };
   }, [location]);
 
-  // 확인 대기함 배지: 아직 확정하지 않은 회의록 수 (화면을 옮기거나 회의록을 확정할 때 갱신)
+  // 확인 대기함 배지: 확정하지 않은 회의록 + 회의록에 딸리지 않은 할 일 초안 (이력서는 인력 배지에서 센다)
   useEffect(() => {
     let ignore = false;
     const refreshDraftNoteCount = () => {
-      getMeetingNotes('DRAFT')
-        .then((notes) => {
+      Promise.all([getMeetingNotes('DRAFT'), listTasks()])
+        .then(([notes, tasks]) => {
           if (!ignore) {
-            setDraftNoteCount(notes.length);
+            setDraftNoteCount(pendingSummary(notes, tasks, []).total);
           }
         })
         .catch(() => {});
@@ -311,44 +324,9 @@ export function DashboardLayout({ children }) {
     navigate('/login', { replace: true });
   };
 
-  const menuItems = [
-    { path: '/meeting-notes', icon: NotebookPen, label: '미팅 기록' },
-    { path: '/meeting-notes/inbox', icon: ClipboardCheck, label: '확인 대기함', badge: draftNoteCount },
-    { path: '/tasks', icon: ListChecks, label: '할 일' },
-    { path: '/people', icon: ContactRound, label: '사람' },
-    { path: '/talents', icon: Briefcase, label: '인력', badge: draftTalentCount },
-    { path: '/pipeline', icon: KanbanSquare, label: '딜 파이프라인' },
-    { path: '/customers', icon: UsersRound, label: '고객 타임라인' },
-    { path: '/dashboard', icon: LayoutDashboard, label: '대시보드' },
-    { path: '/briefing/today', icon: CalendarDays, label: '오늘 브리핑' },
-    { path: '/briefing/preparation', icon: ClipboardCheck, label: '미팅 준비' },
-    { path: '/history', icon: ClipboardList, label: '처리 이력' },
-    { path: '/settings', icon: Settings, label: '설정' },
-  ];
-
-  const pageTitle = (() => {
-    if (location.pathname.startsWith('/messages')) {
-      return '메일 상세 및 AI 분석';
-    }
-    if (location.pathname.startsWith('/settings/gmail/callback')) {
-      return 'Gmail 연동';
-    }
-    if (/^\/meeting-notes\/mn_/.test(location.pathname)) {
-      return '회의록 확인';
-    }
-    if (location.pathname.startsWith('/talents/match')) {
-      return '후보 추천';
-    }
-    if (/^\/talents\/rp_/.test(location.pathname)) {
-      return '이력서 확인';
-    }
-    if (location.pathname === '/briefing/calendar-registration') {
-      return '캘린더 등록';
-    }
-    return menuItems.find(item => item.path === location.pathname)?.label || '대시보드';
-  })();
-
-  const isActive = (path) => location.pathname === path;
+  const badges = { inbox: draftNoteCount, talents: draftTalentCount };
+  const pageTitle = titleOf(location.pathname);
+  const currentMenu = activeMenu(location.pathname);
   const displayName = currentUser?.name || currentUser?.email || '사용자';
   const avatarText = userInitial(currentUser?.name, currentUser?.email);
   // Salesmap 반영은 Google Calendar 양방향 연동으로 이루어지므로 Gmail·Calendar 연결 여부가 곧 연동 상태다.
@@ -368,56 +346,28 @@ export function DashboardLayout({ children }) {
             </div>
           </div>
 
-          <nav className="flex-1 py-2">
+          <nav className="flex-1 overflow-y-auto py-3" aria-label="메뉴">
             <div>
-              <div className="px-3 py-2 text-xs text-gray-500 uppercase tracking-wide flex items-center justify-between">
-                <span>일정관리 자동화</span>
-                <ChevronRight className="w-3 h-3" />
-              </div>
-              <button
-                onClick={() => navigate('/messages/jandi')}
-                className={`w-full flex items-center px-4 py-3 transition-colors ${
-                  location.pathname.includes('/messages/jandi')
-                    ? 'bg-white text-gray-900 border-l-2 border-blue-500'
-                    : 'text-gray-600 hover:bg-white/50'
-                }`}
-              >
-                <img src={jandiLogo} alt="JANDI" className="h-8 w-auto object-contain" style={{ mixBlendMode: 'multiply' }} />
-              </button>
-              <button
-                onClick={() => navigate('/messages/gmail')}
-                className={`w-full flex items-center px-4 py-3 transition-colors ${
-                  location.pathname.includes('/messages/gmail')
-                    ? 'bg-white text-gray-900 border-l-2 border-blue-500'
-                    : 'text-gray-600 hover:bg-white/50'
-                }`}
-              >
-                <img src={gmailLogo} alt="Gmail" className="ml-1.5 h-[22px] w-auto object-contain" style={{ mixBlendMode: 'multiply' }} />
-              </button>
-            </div>
-
-            <div className="mt-6">
-              <div className="px-3 py-2 text-xs text-gray-500 uppercase tracking-wide text-left">
-                메뉴
-              </div>
-              {menuItems.map((item) => {
-                const Icon = item.icon;
+              {MENU.map((item) => {
+                const Icon = MENU_ICONS[item.key];
+                const active = item.key === currentMenu;
+                const badge = badges[item.key] || 0;
                 return (
                   <button
                     key={item.path}
-                    aria-current={isActive(item.path) ? 'page' : undefined}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => navigate(item.path)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
-                      isActive(item.path)
+                      active
                         ? 'bg-gradient-to-r from-blue-50 to-transparent text-blue-700 font-semibold border-l-2 border-blue-500'
                         : 'text-slate-600 font-medium hover:bg-slate-50 border-l-2 border-transparent'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                     <span>{item.label}</span>
-                    {item.badge > 0 && (
+                    {badge > 0 && (
                       <span className="ml-auto rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-600">
-                        {item.badge}
+                        {badge}
                       </span>
                     )}
                   </button>
@@ -464,17 +414,12 @@ export function DashboardLayout({ children }) {
               >
                 {topCompanyName}
               </button>
-              <button className="p-1.5 hover:bg-gray-100 rounded">
-                <Search className="w-4 h-4 text-gray-600" />
-              </button>
-
               <div className="flex items-center gap-2 pl-3 border-l border-gray-200">
                 <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center">
                   <span className="text-xs font-semibold text-white">{avatarText}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <span className="text-sm text-gray-700">{displayName}</span>
-                  <ChevronDown className="w-3 h-3 text-gray-500" />
                 </div>
                 <button
                   onClick={handleLogout}

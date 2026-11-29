@@ -221,7 +221,8 @@ function createBriefingFromData(schedules = [], sources = [], latestAnalyses = [
   };
 }
 
-export function Dashboard() {
+/** embedded: 오늘 화면 안에 월 달력만 보일 때. 메일 분석 요약은 불러오지 않는다. */
+export function Dashboard({ embedded = false }) {
   const navigate = useNavigate();
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(null);
@@ -330,6 +331,10 @@ export function Dashboard() {
         syncSchedulesToCalendar([]);
       }
 
+      if (embedded) {
+        return;
+      }
+
       let sources = [];
       try {
         sources = await getSources({ size: 30 });
@@ -351,7 +356,7 @@ export function Dashboard() {
     };
 
     fetchDashboardData();
-  }, [refreshKey, syncSchedulesToCalendar]);
+  }, [embedded, refreshKey, syncSchedulesToCalendar]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -562,8 +567,8 @@ export function Dashboard() {
   };
 
   return (
-    <div className="p-6 flex gap-6 h-full">
-      <div className="w-72 space-y-3 flex flex-col shrink-0">
+    <div className={embedded ? 'h-[640px]' : 'p-6 flex gap-6 h-full'}>
+      {!embedded && <div className="w-72 space-y-3 flex flex-col shrink-0">
         <SalesBriefingCard
           briefing={salesBriefing}
           onOpenPriority={() => navigate('/history?filter=priority')}
@@ -588,10 +593,10 @@ export function Dashboard() {
           getScheduleStatusLabel={getScheduleStatusLabel}
           onDelete={handleDeleteSchedule}
         />
-      </div>
+      </div>}
 
-      <div className="flex-1 min-w-0">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-full flex flex-col">
+      <div className={embedded ? 'h-full min-w-0' : 'flex-1 min-w-0'}>
+        <div className={`h-full flex flex-col ${embedded ? '' : 'bg-white rounded-2xl shadow-sm border border-slate-200 p-6'}`}>
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">

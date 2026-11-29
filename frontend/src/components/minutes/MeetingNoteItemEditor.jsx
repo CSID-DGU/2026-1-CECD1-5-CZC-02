@@ -61,6 +61,7 @@ export function ItemRow({ item, selected, readOnly, sentences, sourceContent, on
     >
       <div className="flex items-center gap-1.5">
         <input
+          aria-label="회의록 항목 내용"
           type="text"
           value={item.text}
           readOnly={readOnly}
@@ -112,6 +113,7 @@ export function AddItemForm({ sentences, onAdd, onCancel }) {
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-2">
       <input
+        aria-label="회의록 항목 내용"
         type="text"
         value={text}
         autoFocus

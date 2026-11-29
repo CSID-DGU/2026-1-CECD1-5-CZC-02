@@ -37,7 +37,8 @@ test('people screen shares the existing app menu and account header without a se
     assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
     assert.match(html, /로그아웃/);
     assert.match(html, /사람 목록/);
-    assert.match(html, /가상 화면 예시/);
+    assert.doesNotMatch(html, /가상 화면 예시/);
+    assert.match(html, /메일 고객 타임라인/);
     const peopleLink=html.match(/<button[^>]*aria-current="page"[\s\S]*?<\/button>/)?.[0];
     assert.match(peopleLink,/lucide-contact-round/);
     assert.doesNotMatch(peopleLink,/lucide-users-round/);
@@ -58,4 +59,19 @@ test('merge comparison preserves conflicting company/contact values and labels t
   assert.match(html, /가상회사_파랑/); assert.match(html, /가상회사_초록/);
   assert.match(html, /target@fake.example/); assert.match(html, /source@fake.example/);
   assert.match(html, /전화: 미등록/); assert.equal(JSON.stringify([target, source]), before);
+});
+
+test('person tasks show status, due date, and evidence without internal ids', () => {
+  const task = { taskId: 't_7', noteId: 'mn_3', content: '가상 자료 전달', dueDate: '2020-01-02', status: 'CONFIRMED', taskType: 'CONTRACT_PREP', evidence: '가상 자료를 보내기로 함' };
+  const html = renderToStaticMarkup(createElement(components.PersonTasks, { tasks: [task, { ...task, taskId: 't_8', status: 'CANCELLED', content: '취소한 일' }] }));
+  assert.match(html, /가상 자료 전달/); assert.match(html, /계약 준비/); assert.match(html, /1\/2까지 · 지남/); assert.match(html, /원문 근거: 가상 자료를 보내기로 함/);
+  assert.doesNotMatch(html, />[^<]*(t_7|mn_3|CONFIRMED)[^<]*</); assert.doesNotMatch(html, /취소한 일/);
+  assert.match(renderToStaticMarkup(createElement(components.PersonTasks, { tasks: [] })), /연결된 할 일이 없어요/);
+  assert.match(renderToStaticMarkup(createElement(components.PersonTasks, { tasks: [], error: '500' })), /불러오지 못했어요/);
+});
+
+test('next meeting link appears only when a meeting exists', () => {
+  const person = { personId: 'p_17', name: '가상인물_001', companyHistory: [] };
+  assert.doesNotMatch(renderToStaticMarkup(createElement(components.PersonDetails, { person })), /다음 미팅 준비/);
+  assert.match(renderToStaticMarkup(createElement(components.PersonDetails, { person, nextMeeting: { taskId: 't_4' } })), /\/briefing\/preparation\/t_4/);
 });

@@ -137,3 +137,5 @@
 .people-merge-audit summary { cursor: pointer; }
 .people-merge-submit { justify-self: start; color: #fff; background: #245cff; }
 @media (max-width: 700px) { .people-merge-comparison { grid-template-columns: 1fr; } }
+.people-list { margin-top: 14px; }
+.people-page-header .people-button { text-decoration: none; }

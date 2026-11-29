@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TASK_TYPES, STATUS_LABELS, filterTasks } from './taskUtils';
 import { TaskReviewPanel } from './TaskReviewPanel';
 
-export function TaskBoard({ tasks, currentUserId, onSave, onSelectEvidence, people = [] }) {
+export function TaskBoard({ tasks, currentUserId, onSave, onSelectEvidence, people = [], slots = {}, onRegistered }) {
   const [filters, setFilters] = useState({ mine: false, person: '', type: '', due: '' });
   const [showCancelled, setShowCancelled] = useState(false);
   const set = (field, value) => setFilters(old => ({ ...old, [field]: value }));
@@ -20,7 +20,7 @@ export function TaskBoard({ tasks, currentUserId, onSave, onSelectEvidence, peop
     <div className={`grid gap-4 ${showCancelled ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
       {['DRAFT', 'CONFIRMED', 'DONE', ...(showCancelled ? ['CANCELLED'] : [])].map(status => <div key={status} className="min-w-0 rounded-2xl bg-slate-100 p-3">
         <h2 className="mb-3 flex justify-between font-semibold text-slate-800">{STATUS_LABELS[status]} <span className="text-sm text-slate-500">{visible.filter(t => t.status === status).length}</span></h2>
-        <TaskReviewPanel tasks={visible.filter(t => t.status === status)} onSave={onSave} onSelectEvidence={onSelectEvidence} people={people} currentUserId={currentUserId} />
+        <TaskReviewPanel tasks={visible.filter(t => t.status === status)} onSave={onSave} onSelectEvidence={onSelectEvidence} people={people} currentUserId={currentUserId} board slots={slots} onRegistered={onRegistered} />
       </div>)}
     </div>
   </section>;

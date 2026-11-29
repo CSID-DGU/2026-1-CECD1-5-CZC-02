@@ -17,6 +17,9 @@ export function createPeopleApi(transport) {
     async undoMerge(targetId, mergeId) {
       return (await transport.post(`/api/persons/${encodeURIComponent(targetId)}/merges/${encodeURIComponent(mergeId)}/undo`, { confirmed: true })).data.data;
     },
+    async tasks(signal) {
+      return (await transport.get('/api/tasks', { signal })).data.data;
+    },
     async meetings(id, page = 0, signal) {
       return (await transport.get(`/api/persons/${encodeURIComponent(id)}/meetings`,
         { params: { page, size: 20 }, signal })).data.data;

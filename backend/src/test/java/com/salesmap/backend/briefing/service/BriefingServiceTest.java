@@ -49,13 +49,14 @@ class BriefingServiceTest {
                 entry(1L, known.toString()), entry(2L, missing.toString()), entry(3L, "{깨진 저장본")));
         doReturn(new PersonDocument("p_1", "이가상", List.of(), null, null, null,
                 List.of(), List.of(), List.of(), List.of(), null, true)).when(people).get("p_1", 7L);
-        when(schedules.all(7L)).thenReturn(java.util.Map.of("t_1", "2026-10-20T14:00:00"));
+        when(schedules.all(7L)).thenReturn(java.util.Map.of("t_1", new TaskScheduleLookup.Slot("2026-10-20T14:00:00", false)));
 
         var items = service.today(7L, LocalDate.of(2026, 10, 20)).dueToday();
 
         assertThat(items).hasSize(2);
         assertThat(items.get(0).counterpartName()).isEqualTo("이가상");
         assertThat(items.get(0).meetingAt()).isEqualTo("2026-10-20T14:00:00");
+        assertThat(items.get(0).onCalendar()).isFalse();
         assertThat(items.get(0).meeting()).isTrue();
         assertThat(items.get(1).counterpartName()).isNull();
         assertThat(items.get(1).meetingAt()).isNull();

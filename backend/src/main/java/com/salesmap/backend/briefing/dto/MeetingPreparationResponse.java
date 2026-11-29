@@ -13,8 +13,9 @@ public record MeetingPreparationResponse(
         String dueDate,
         String status,
         String evidence,
-        // 캘린더에 등록한 시각 (KST). 등록하지 않았으면 null
+        // 이 할 일로 만든 일정의 시각 (KST). 일정이 없으면 null
         String meetingAt,
+        boolean onCalendar,
         List<Counterpart> counterparts,
         Contacts contacts,
         List<Line> summary,

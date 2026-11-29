@@ -100,10 +100,11 @@ public class MeetingPreparationService {
                         .thenComparing(note -> noteNumber(note.noteId()), Comparator.reverseOrder()))
                 .toList();
         List<TaskDocument> all = tasks.listReadable(owner);
+        TaskScheduleLookup.Slot slot = schedules.find(target.taskId(), owner);
         List<Promise> promises = openPromises(ordered, personIds, all, target, LocalDate.now(clock));
 
         return new MeetingPreparationResponse(target.taskId(), target.taskType(), target.content(), target.dueDate(),
-                target.status(), target.evidence(), schedules.meetingAt(target.taskId(), owner),
+                target.status(), target.evidence(), slot.at(), slot.onCalendar(),
                 List.copyOf(counterparts.values()), contacts(ordered), summary(ordered, personIds),
                 promises, questions(ordered, promises),
                 openTaskCount(all, target, personIds, related.keySet()), rules.items(target));
