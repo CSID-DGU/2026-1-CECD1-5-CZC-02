@@ -138,7 +138,7 @@ function IdentityPanelContent({ noteId, participants = [], readOnly = false, api
     setItems(previous => previous.map(old => old.resolution.resolutionId === item.resolution.resolutionId ? item : old));
     try { const person = await apiClient.person(item.resolution.personId); setPeople(previous => ({ ...previous,[person.personId]:person })); }
     catch { setError('선택은 저장됐지만 인물 정보를 다시 불러오지 못했어요. 다시 불러와 확인해 주세요.'); }
-    setMessage('인물 선택과 수정 기록을 저장했어요. 할 일의 상대방은 할 일 카드에서 고를 수 있어요.');
+    setMessage('인물 선택과 수정 기록을 저장했어요. 할 일의 상대방은 오른쪽에서 채울 수 있어요.');
   }
   function reload() { setLoading(true); setError(''); setMessage(''); setRefresh(value => value+1); }
   return <div className="space-y-3">
@@ -149,11 +149,11 @@ function IdentityPanelContent({ noteId, participants = [], readOnly = false, api
       {participants.map((participant,index) => { const item=findReviewItem(participant,items,participants); return <IdentityCandidateRow
         key={`${index}:${item?.resolution.resolutionId || 'missing'}:${item?.etag || ''}`} participant={participant} item={item} people={people}
         readOnly={readOnly} noteId={noteId} apiClient={apiClient} onSaved={saved} />; })}
-      {items.length === 0 && <p className="text-xs text-slate-500">실제 식별 연결에서 저장한 결과가 필요해요. 샘플 인물을 대신 표시하지 않아요.</p>}
+      {items.length === 0 && <p className="text-xs text-slate-500">누구인지 찾지 못했어요. AI 서버가 꺼져 있었을 수 있어요. 임의로 연결하지 않아요.</p>}
     </>}
     {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">{message}</p>}
-    <p className="text-[11px] text-slate-500">고른 인물은 회의록을 확정할 때 참석자에 연결돼요. 할 일의 상대방은 할 일 카드에서 따로 골라요.</p>
+    <p className="text-[11px] text-slate-500">고른 인물은 회의록을 확정할 때 참석자에 연결돼요. 할 일의 상대방은 할 일 칸에서 채우거나 하나씩 골라요.</p>
   </div>;
 }
 

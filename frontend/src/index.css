@@ -46,40 +46,44 @@ body {
   width: 100%;
   min-width: 100%;
   margin: 0;
-  text-align: center;
+  text-align: left;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
+/* 기본 모양은 base 레이어에 둔다. 레이어 밖에 있으면 화면에서 지정한 크기·여백을 덮어쓴다 */
+@layer base {
+  /* 색을 따로 정하지 않은 테두리는 연한 회색 (Tailwind 4 기본값은 글자색이라 검게 보인다) */
+  *, ::before, ::after {
+    border-color: #e2e8f0;
+  }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+  h1,
+  h2 {
+    font-family: var(--heading);
+    font-weight: 500;
+    color: var(--text-h);
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+  h1 {
+    font-size: 24px;
+    letter-spacing: -0.24px;
+    margin: 0;
   }
-}
-p {
-  margin: 0;
+  h2 {
+    font-size: 24px;
+    line-height: 118%;
+    letter-spacing: -0.24px;
+    margin: 0 0 8px;
+    @media (max-width: 1024px) {
+      font-size: 20px;
+    }
+  }
+  p {
+    margin: 0;
+  }
 }
 
 code,

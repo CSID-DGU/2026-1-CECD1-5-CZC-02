@@ -2,6 +2,8 @@ import { api } from './client';
 
 // 인력 후보 풀 API (/api/talents). profileId는 "rp_" + PK. 고객 담당자(/api/persons)와 따로다.
 
+const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+
 function readAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -13,6 +15,9 @@ function readAsBase64(file) {
 
 // 접수만 하고 바로 돌아온다. 분석이 끝나면 PROCESSING → DRAFT(또는 FAILED).
 export async function uploadResume(file) {
+  if (file.size > MAX_RESUME_BYTES) {
+    throw new Error('파일이 너무 커요 (10MB 이하).');
+  }
   const contentBase64 = await readAsBase64(file);
   const response = await api.post('/api/talents/resumes', { fileName: file.name, contentBase64 });
   return response.data.data;

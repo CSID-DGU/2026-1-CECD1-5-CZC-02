@@ -210,7 +210,7 @@ export function TalentMatchPage() {
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
           />
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={search} disabled={loading || !text.trim()} className="flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
+            <button type="button" onClick={search} disabled={loading || !text.trim()} className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {taskId ? '이 글로 다시 찾기' : '찾기'}
             </button>
             {taskId && edited && (

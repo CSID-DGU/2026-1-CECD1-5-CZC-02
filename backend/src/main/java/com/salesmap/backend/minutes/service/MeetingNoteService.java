@@ -34,7 +34,6 @@ import com.salesmap.backend.user.entity.User;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -51,6 +50,8 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,6 +84,8 @@ public class MeetingNoteService {
     private final TaskDraftClient taskDraftClient;
     private final RevisionClient revisionClient;
     private final ObjectMapper objectMapper;
+    // 저장했지만 C 할 일을 아직 만드는 중인 회의록. 할 일 없이 확정되지 않게 목록에서 빼고 확정을 막는다.
+    private final Set<Long> preparingTasks = ConcurrentHashMap.newKeySet();
 
     public MeetingNoteService(
             MeetingNoteRepository meetingNoteRepository,
@@ -93,7 +96,6 @@ public class MeetingNoteService {
             IdentityDecisionReader identityDecisionReader,
             TaskDraftClient taskDraftClient,
             RevisionClient revisionClient,
-            ApplicationEventPublisher eventPublisher,
             ObjectMapper objectMapper
     ) {
         this.meetingNoteRepository = meetingNoteRepository;
@@ -251,7 +253,13 @@ public class MeetingNoteService {
         MeetingNoteDocument document = toDocument(savedNote);
 
         // 3) C 할 일 초안
-        List<JsonNode> tasks = draftTasks(document, authenticatedUserId);
+        List<JsonNode> tasks;
+        preparingTasks.add(savedNote.getId());
+        try {
+            tasks = draftTasks(document, authenticatedUserId);
+        } finally {
+            preparingTasks.remove(savedNote.getId());
+        }
 
         return new MeetingNoteDraftResponse(
                 toResponse(savedNote, document),
@@ -325,6 +333,7 @@ public class MeetingNoteService {
         }
 
         return notes.stream()
+                .filter(note -> !preparingTasks.contains(note.getId()))
                 .map(this::toSummary)
                 .toList();
     }
@@ -378,11 +387,15 @@ public class MeetingNoteService {
      */
     @Transactional
     public MeetingNoteResponse confirmMeetingNote(String noteId, Long authenticatedUserId) {
+        meetingNoteRepository.lockById(parseNoteId(noteId));
         MeetingNote note = findOwnedNote(noteId, authenticatedUserId);
         if (note.getStatus() == MeetingNoteStatus.CONFIRMED) {
             throw new IllegalArgumentException("이미 확정된 회의록입니다.");
         }
         rejectIfArchived(note);
+        if (preparingTasks.contains(note.getId())) {
+            throw new IllegalArgumentException("AI가 할 일을 만드는 중입니다. 잠시 뒤 다시 확정해 주세요.");
+        }
         MeetingNoteDocument draft = toDocument(note);
         taskDraftClient.confirmTasks(draft, authenticatedUserId);
 

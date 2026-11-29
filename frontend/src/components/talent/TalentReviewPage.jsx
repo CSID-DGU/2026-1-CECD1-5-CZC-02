@@ -5,7 +5,7 @@ import { confirmTalent, deleteTalent, getTalent, updateTalent } from '../../api/
 import { getApiErrorMessage } from '../../api/errors';
 import {
   buildPatch, careerText, findEvidenceLine, formFromDocument, GRADE_LABELS, isValidBirthYear, MISSING_LABELS,
-  periodText, SKILL_CATEGORIES, SOURCE_LABELS, sourceRows, STATUS_LABELS,
+  periodText, SKILL_CATEGORIES, SKILL_CATEGORY_LABELS, SOURCE_LABELS, sourceRows, STATUS_LABELS,
 } from './talentUtils';
 
 const SOURCE_STYLE = {
@@ -84,7 +84,7 @@ export function TalentReviewPage() {
   };
 
   if (message && !detail) {
-    return <div className="p-6 text-sm text-red-600">{message}</div>;
+    return <div className="p-6 text-sm text-red-600"><p role="alert">{message}</p><a href="/talents" className="mt-3 inline-block font-semibold text-blue-600 hover:underline">← 인력으로</a></div>;
   }
   if (!detail || !form) {
     return <div className="flex items-center gap-2 p-6 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중…</div>;
@@ -192,7 +192,7 @@ export function TalentReviewPage() {
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-6 lg:grid-cols-2">
+      {summary.status !== 'FAILED' && <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-6 lg:grid-cols-2">
         <div ref={sourcePane} className="min-h-[240px] overflow-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           <div className="mb-2 text-xs font-semibold text-slate-500">원문 (노란 줄 = 값을 뽑은 곳, 근거를 누르면 위치로 가요)</div>
           {rows.length <= 1 && !rows[0]?.line && <p className="text-sm text-slate-400">원문이 없어요.</p>}
@@ -263,7 +263,7 @@ export function TalentReviewPage() {
                   <div className="mt-1.5 flex gap-1">
                     <input value={newSkill.name} onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }} placeholder="기술 추가" className="w-32 rounded-lg border border-slate-200 px-2 py-0.5 text-xs" />
                     <select value={newSkill.category} onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })} className="rounded-lg border border-slate-200 px-1 text-xs">
-                      {SKILL_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                      {SKILL_CATEGORIES.map((category) => <option key={category} value={category}>{SKILL_CATEGORY_LABELS[category]}</option>)}
                     </select>
                     <button type="button" onClick={addSkill} className="rounded-lg border border-slate-200 px-2 text-xs">추가</button>
                   </div>
@@ -328,7 +328,7 @@ export function TalentReviewPage() {
             </>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

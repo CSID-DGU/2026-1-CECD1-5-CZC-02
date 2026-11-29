@@ -61,6 +61,7 @@ export function ItemRow({ item, selected, readOnly, sentences, sourceContent, on
     >
       <div className="flex items-center gap-1.5">
         <input
+          aria-label="회의록 항목 내용"
           type="text"
           value={item.text}
           readOnly={readOnly}
@@ -112,6 +113,7 @@ export function AddItemForm({ sentences, onAdd, onCancel }) {
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-2">
       <input
+        aria-label="회의록 항목 내용"
         type="text"
         value={text}
         autoFocus
@@ -172,7 +174,7 @@ export function FieldSection({ label, items, readOnly, sentences, sourceContent,
     <section>
       <h4 className="mb-1.5 text-xs font-semibold text-slate-600">{label}</h4>
       <div className="space-y-1.5">
-        {items.length === 0 && !adding && <MissingBox>메모에 없어서 비워 뒀어요 · 확인 필요</MissingBox>}
+        {items.length === 0 && !adding && <MissingBox>찾은 내용이 없어 비워 뒀어요 · 확인 필요</MissingBox>}
         {items.map((item, index) => (
           <ItemRow
             // 순서가 바뀌지 않으므로 index를 키로 쓴다 (입력 중 포커스 유지)
@@ -248,7 +250,7 @@ export function PerPersonCard({ person, slots, readOnly, sentences, sourceConten
                 />
               ) : (
                 <MissingBox>
-                  메모에 없어서 비워 뒀어요 · 확인 필요
+                  찾은 내용이 없어 비워 뒀어요 · 확인 필요
                   {!readOnly && (
                     <button type="button" onClick={() => setAddingSlot(key)} className="ml-2 font-semibold text-blue-600 hover:underline">
                       채우기

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Loader2, Mic, X } from 'lucide-react';
 import {
@@ -15,6 +15,7 @@ import {
   noteTitle,
   nowForDateTimeInput,
 } from './meetingNoteUtils';
+import { clearMemoDraft, loadMemoDraft, memoDraftKey, saveMemoDraft } from './memoDraft';
 
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 '
   + 'focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100';
@@ -80,14 +81,15 @@ export function MeetingNoteListItem({ note, onClick, actionLabel, onAction, acti
 /** ② 미팅 기록: 메모 입력 → "AI로 정리하기" → ③ 확인 화면. 오른쪽은 최근 회의록. */
 export function MeetingNotePage() {
   const navigate = useNavigate();
-  const [occurredAt, setOccurredAt] = useState(nowForDateTimeInput);
-  const [location, setLocation] = useState('');
+  const [saved] = useState(loadMemoDraft);
+  const [occurredAt, setOccurredAt] = useState(() => saved?.occurredAt || nowForDateTimeInput());
+  const [location, setLocation] = useState(saved?.location || '');
   // { name, company } — 소속은 사용자가 아는 경우만 적는다 (메모·장소에서 추측하지 않음)
-  const [attendees, setAttendees] = useState([]);
-  const [attendeeInput, setAttendeeInput] = useState('');
-  const [companyInput, setCompanyInput] = useState('');
-  const [text, setText] = useState('');
-  const [mode, setMode] = useState('');
+  const [attendees, setAttendees] = useState(saved?.attendees || []);
+  const [attendeeInput, setAttendeeInput] = useState(saved?.attendeeInput || '');
+  const [companyInput, setCompanyInput] = useState(saved?.companyInput || '');
+  const [text, setText] = useState(saved?.text || '');
+  const [mode, setMode] = useState(saved?.mode || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [recentNotes, setRecentNotes] = useState([]);
@@ -96,6 +98,16 @@ export function MeetingNotePage() {
   const [listView, setListView] = useState('recent');
   const [reloadKey, setReloadKey] = useState(0);
   const [busyNoteId, setBusyNoteId] = useState(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    saveMemoDraft({ occurredAt, location, attendees, attendeeInput, companyInput, text, mode });
+  }, [occurredAt, location, attendees, attendeeInput, companyInput, text, mode]);
 
   useEffect(() => {
     let ignore = false;
@@ -184,6 +196,9 @@ export function MeetingNotePage() {
 
     setIsSubmitting(true);
     setErrorMessage('');
+    // 보낸 메모는 비워 둔다 (기다리다 다시 들어와도 같은 메모를 두 번 보내지 않게). 실패하면 되살린다.
+    const draftKey = memoDraftKey();
+    clearMemoDraft();
     try {
       const draft = await createMeetingNoteDraft({
         occurredAt: occurredAt ? `${occurredAt}:00` : null,
@@ -194,6 +209,9 @@ export function MeetingNotePage() {
         mode: mode || null,
         title: null,
       });
+      window.dispatchEvent(new Event('meeting-notes:changed'));
+      // 기다리는 동안 다른 화면으로 옮겼으면 끌고 오지 않는다. 확인 대기함에 남아 있다.
+      if (!mounted.current) return;
       // A 식별·C 할 일 결과는 확인 화면의 A·C 영역이 쓴다 (새로고침해도 history state에 남음)
       navigate(`/meeting-notes/${draft.note.meetingNote.noteId}`, {
         state: {
@@ -203,6 +221,7 @@ export function MeetingNotePage() {
         },
       });
     } catch (error) {
+      saveMemoDraft({ occurredAt, location, attendees, attendeeInput, companyInput, text, mode }, draftKey);
       setErrorMessage(getApiErrorMessage(error));
       setIsSubmitting(false);
     }

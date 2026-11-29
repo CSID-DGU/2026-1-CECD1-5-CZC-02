@@ -76,6 +76,8 @@ export function PipelinePage() {
     loadPipeline();
   }, [loadPipeline]);
 
+  const openCustomer = (deal) => navigate(`/customers?customerId=${deal.customerContactId}`);
+
   const grouped = useMemo(() => {
     const map = Object.fromEntries(STAGES.map((stage) => [stage.key, []]));
     deals.forEach((deal) => {
@@ -170,9 +172,11 @@ export function PipelinePage() {
               {todoList.slice(0, 6).map((deal) => {
                 const stage = STAGE_MAP[deal.stage] || STAGES[0];
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={`todo-${deal.customerContactId}`}
-                    className="flex items-start gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-slate-50/80 to-white p-3.5 text-left"
+                    onClick={() => openCustomer(deal)}
+                    className="flex items-start gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-slate-50/80 to-white p-3.5 text-left transition hover:border-blue-200"
                   >
                     <span
                       className="mt-1 h-2 w-2 shrink-0 rounded-full"
@@ -190,7 +194,7 @@ export function PipelinePage() {
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-slate-600">{deal.nextAction}</p>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -203,7 +207,7 @@ export function PipelinePage() {
             {STAGES.map((stage) => {
               const items = grouped[stage.key] || [];
               return (
-                <div key={stage.key} className="flex w-[280px] shrink-0 flex-col">
+                <div key={stage.key} className="flex min-w-[200px] flex-1 flex-col">
                   <div className={`rounded-t-2xl border border-b-0 border-slate-200 bg-gradient-to-b ${stage.head} px-4 py-3`}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -228,7 +232,7 @@ export function PipelinePage() {
                           key={deal.customerContactId}
                           deal={deal}
                           stage={stage}
-                          onOpen={() => navigate('/customers')}
+                          onOpen={() => openCustomer(deal)}
                         />
                       ))
                     )}

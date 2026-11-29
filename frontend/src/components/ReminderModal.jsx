@@ -36,7 +36,7 @@ export function ReminderModal({ isOpen, onClose, reminder }) {
               {reminder.heading || (isUrgent ? '30분 전 일정 알림' : '일정 알림')}
             </h3>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-slate-100">
+          <button onClick={onClose} aria-label="알림 닫기" className="rounded-lg p-1.5 hover:bg-slate-100">
             <X className="h-4 w-4 text-slate-500" />
           </button>
         </div>

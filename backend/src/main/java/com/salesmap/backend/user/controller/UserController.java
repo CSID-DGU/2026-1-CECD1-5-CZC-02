@@ -1,10 +1,12 @@
 package com.salesmap.backend.user.controller;
 
+import com.salesmap.backend.global.security.CustomUserPrincipal;
 import com.salesmap.backend.global.response.ApiResponse;
 import com.salesmap.backend.user.dto.UserCreateRequest;
 import com.salesmap.backend.user.dto.UserResponse;
 import com.salesmap.backend.user.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +30,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<UserResponse> getUser(@PathVariable Long id) {
-        return ApiResponse.success(userService.getUser(id));
+    public ApiResponse<UserResponse> getUser(@PathVariable Long id, @AuthenticationPrincipal CustomUserPrincipal principal) {
+        return ApiResponse.success(userService.getUser(id, principal.getUserId()));
     }
 }

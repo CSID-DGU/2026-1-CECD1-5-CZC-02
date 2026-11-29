@@ -5,6 +5,7 @@ import { getSources, getUnansweredSources } from '../api/sources';
 import { getAnalysesBySource } from '../api/analyses';
 import { getSalesmapRecordsByAnalysis } from '../api/salesmapRecords';
 import { getApiErrorMessage } from '../api/errors';
+import { InboxTabs } from './InboxTabs';
 
 function formatEmpty(value) {
   return value === null || value === undefined || value === '' || value === '-' ? '해당 없음' : value;
@@ -76,6 +77,14 @@ function formatProcessingStatus(item) {
     return '등록됨';
   }
 
+  if (item.analysis?.status === 'REJECTED') {
+    return '거절됨';
+  }
+
+  if (item.analysis?.businessType === 'NON_BUSINESS') {
+    return '등록 안 함';
+  }
+
   if (item.analysisId) {
     return '승인 대기';
   }
@@ -87,6 +96,8 @@ function getStatusClass(status) {
   const classes = {
     등록됨: 'bg-green-50 text-green-700 border-green-200',
     삭제됨: 'bg-red-50 text-red-700 border-red-200',
+    거절됨: 'bg-slate-100 text-slate-600 border-slate-200',
+    '등록 안 함': 'bg-slate-100 text-slate-500 border-slate-200',
     '승인 대기': 'bg-yellow-50 text-yellow-700 border-yellow-200',
     '분석 전': 'bg-gray-50 text-gray-600 border-gray-200',
   };
@@ -121,7 +132,7 @@ export function ProcessingHistoryPage() {
       .catch((error) => console.error('Failed to load unanswered mails:', error));
 
     try {
-      const sources = await getSources({ size: 30 });
+      const sources = await getSources({ size: 100 });
       // 처리 이력은 "받은 메일의 처리 현황"이다. 내가 보낸 답장(SENT)은 분석 대상이 아니고,
       // 같은 스레드의 분석을 물려받아 받은 메일처럼 보이므로 제외한다.
       const receivedSources = sources.filter((source) => source.direction !== 'SENT');
@@ -189,6 +200,7 @@ export function ProcessingHistoryPage() {
   return (
     <div className="h-full overflow-auto p-6 bg-gradient-to-b from-[#F6F8FC] to-[#EEF2F9]">
       <div className="max-w-6xl mx-auto space-y-5">
+        <InboxTabs />
         <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 shadow-[0_10px_40px_-18px_rgba(37,99,235,0.35)] backdrop-blur p-6">
           <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-blue-400/20 to-violet-400/10 blur-2xl" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">

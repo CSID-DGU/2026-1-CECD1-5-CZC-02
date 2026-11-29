@@ -23,4 +23,8 @@ public record IntegrationCreateRequest(
         @Future(message = "토큰 만료 시각은 현재 이후여야 합니다.")
         LocalDateTime tokenExpiresAt
 ) {
+    @Override
+    public String toString() {
+        return "IntegrationCreateRequest[credentials=REDACTED]";
+    }
 }

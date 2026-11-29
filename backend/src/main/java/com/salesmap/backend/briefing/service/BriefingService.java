@@ -1,166 +1,137 @@
 package com.salesmap.backend.briefing.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.salesmap.backend.briefing.dto.MorningBriefingResponse;
 import com.salesmap.backend.briefing.dto.TodayBriefingResponse;
+import com.salesmap.backend.person.PersonService;
 import com.salesmap.backend.task.TaskDocument;
-import com.salesmap.backend.task.TaskEntry;
-import com.salesmap.backend.task.TaskRepository;
+import com.salesmap.backend.task.TaskService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 
 @Service
 public class BriefingService {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final Set<String> MEETING_TYPES = Set.of("MEETING_PREP", "VISIT_PREP", "RENEWAL_INTERVIEW");
 
-    private final TaskRepository tasks;
-    private final ObjectMapper mapper;
+    private final TaskService tasks;
+    private final PersonService people;
+    private final TaskScheduleLookup schedules;
+    private final PreparationRules rules;
 
-    public BriefingService(TaskRepository tasks, ObjectMapper mapper) {
+    public BriefingService(TaskService tasks, PersonService people, TaskScheduleLookup schedules, PreparationRules rules) {
         this.tasks = tasks;
-        this.mapper = mapper;
+        this.people = people;
+        this.schedules = schedules;
+        this.rules = rules;
     }
 
-    @Transactional(readOnly = true)
+    // 트랜잭션을 걸지 않는다: 찾을 수 없는 상대 이름 하나 때문에 브리핑 전체가 롤백되면 안 된다.
     public MorningBriefingResponse morning(Long ownerUserId, LocalDate date) {
-        Objects.requireNonNull(ownerUserId, "owner user id is required");
-        Objects.requireNonNull(date, "briefing date is required");
-        return new MorningBriefingResponse(date, LocalDateTime.now(KST).withNano(0), true,
-                collect(ownerUserId, date, date.plusDays(1)));
+        requireInputs(ownerUserId, date);
+        return bundle(ownerUserId, date, confirmed(range(date, date.plusDays(1))));
     }
 
-    @Transactional(readOnly = true)
     public MorningBriefingResponse preparation(Long ownerUserId, LocalDate date) {
-        Objects.requireNonNull(ownerUserId, "owner user id is required");
-        Objects.requireNonNull(date, "briefing date is required");
+        requireInputs(ownerUserId, date);
         LocalDate tomorrow = date.plusDays(1);
-        return new MorningBriefingResponse(date, LocalDateTime.now(KST).withNano(0), true,
-                collect(ownerUserId, tomorrow, tomorrow));
+        return bundle(ownerUserId, date, confirmed(range(tomorrow, tomorrow)));
     }
 
-    @Transactional(readOnly = true)
     public TodayBriefingResponse today(Long ownerUserId, LocalDate date) {
-        Objects.requireNonNull(ownerUserId, "owner user id is required");
-        Objects.requireNonNull(date, "briefing date is required");
-        List<StoredTask> storedTasks = storedTasks(ownerUserId);
+        requireInputs(ownerUserId, date);
+        List<TaskDocument> all = tasks.listReadable(ownerUserId);
+        Lookup lookup = new Lookup(ownerUserId);
+        LocalDate tomorrow = date.plusDays(1);
         return new TodayBriefingResponse(
                 date,
                 LocalDateTime.now(KST).withNano(0),
                 true,
-                collect(storedTasks, task -> "CONFIRMED".equals(task.task().status())
-                        && hasDueDateInRange(task.task(), date, date)),
-                collect(storedTasks, task -> "CONFIRMED".equals(task.task().status())
-                        && isDueBefore(task.task(), date)),
-                collect(storedTasks, task -> "DRAFT".equals(task.task().status())),
-                collect(storedTasks, task -> "CONFIRMED".equals(task.task().status())
-                        && hasDueDateInRange(task.task(), date.plusDays(1), date.plusDays(1)))
+                collect(all, confirmed(range(date, date)), lookup),
+                collect(all, confirmed(task -> dueDate(task) != null && dueDate(task).isBefore(date)), lookup),
+                collect(all, task -> "DRAFT".equals(task.status()), lookup),
+                collect(all, confirmed(range(tomorrow, tomorrow)), lookup)
         );
     }
 
-    @Transactional(readOnly = true)
     public MorningBriefingResponse confirmedTasks(Long ownerUserId, LocalDate date) {
+        requireInputs(ownerUserId, date);
+        return bundle(ownerUserId, date, confirmed(task -> true));
+    }
+
+    private static void requireInputs(Long ownerUserId, LocalDate date) {
         Objects.requireNonNull(ownerUserId, "owner user id is required");
         Objects.requireNonNull(date, "briefing date is required");
-        return new MorningBriefingResponse(
-                date,
-                LocalDateTime.now(KST).withNano(0),
-                true,
-                collect(storedTasks(ownerUserId), task -> "CONFIRMED".equals(task.task().status()))
-        );
     }
 
-    private List<MorningBriefingResponse.BriefingItem> collect(
-            Long ownerUserId, LocalDate startDate, LocalDate endDate) {
-        return collect(storedTasks(ownerUserId),
-                item -> "CONFIRMED".equals(item.task().status())
-                        && hasDueDateInRange(item.task(), startDate, endDate));
+    private MorningBriefingResponse bundle(Long owner, LocalDate date, Predicate<TaskDocument> condition) {
+        return new MorningBriefingResponse(date, LocalDateTime.now(KST).withNano(0), true,
+                collect(tasks.listReadable(owner), condition, new Lookup(owner)));
     }
 
-    private List<StoredTask> storedTasks(Long ownerUserId) {
-        return tasks.findByOwnerIdOrderByIdDesc(ownerUserId).stream()
-                .map(this::read)
-                .filter(Objects::nonNull)
-                .toList();
+    private static Predicate<TaskDocument> confirmed(Predicate<TaskDocument> condition) {
+        return task -> "CONFIRMED".equals(task.status()) && condition.test(task);
     }
 
-    private List<MorningBriefingResponse.BriefingItem> collect(
-            List<StoredTask> storedTasks, java.util.function.Predicate<StoredTask> condition) {
-        return storedTasks.stream()
-                .filter(condition)
-                .map(item -> new MorningBriefingResponse.BriefingItem(
-                        item.taskId(), item.task().taskType(), item.task().content(), item.task().dueDate(),
-                        item.task().evidence(),
-                        preparationItems(item.task())))
-                .toList();
-    }
-
-    private StoredTask read(TaskEntry entry) {
-        try {
-            TaskDocument task = TaskDocument.parse(mapper.readTree(entry.getDocument()), mapper);
-            return new StoredTask("t_" + entry.getId(), task);
-        } catch (RuntimeException exception) {
-            return null;
-        } catch (Exception exception) {
-            throw new IllegalStateException("저장된 task를 읽을 수 없습니다.", exception);
-        }
-    }
-
-    private boolean hasDueDateInRange(TaskDocument task, LocalDate start, LocalDate end) {
-        LocalDate dueDate = dueDate(task);
-        return dueDate != null && !dueDate.isBefore(start) && !dueDate.isAfter(end);
-    }
-
-    private boolean isDueBefore(TaskDocument task, LocalDate date) {
-        LocalDate dueDate = dueDate(task);
-        return dueDate != null && dueDate.isBefore(date);
-    }
-
-    private LocalDate dueDate(TaskDocument task) {
-        if (task.dueDate() == null) return null;
-        try {
-            return LocalDate.parse(task.dueDate());
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
-
-    private List<String> preparationItems(TaskDocument task) {
-        List<String> result = new ArrayList<>();
-        if (task.prerequisites() != null) {
-            task.prerequisites().stream()
-                    .filter(item -> item != null && !item.isBlank())
-                    .map(String::trim)
-                    .forEach(result::add);
-        }
-        if (result.isEmpty()) result.addAll(rulePreparationItems(task.taskType()));
-        if (result.isEmpty()) result.add("할 일의 근거와 필요한 자료 확인");
-        return List.copyOf(result);
-    }
-
-    private List<String> rulePreparationItems(String taskType) {
-        return switch (taskType) {
-            case "MEETING_PREP" -> List.of(
-                    "지난 미팅 요지와 미완료 약속 확인",
-                    "참석자와 미팅 목적 확인",
-                    "미팅에 필요한 자료 준비");
-            case "VISIT_PREP" -> List.of(
-                    "방문 장소와 이동 시간 확인",
-                    "현장 점검 자료와 필요한 장비 준비",
-                    "방문 중 확인할 질문 정리");
-            case "CONTRACT_PREP" -> List.of(
-                    "계약서 초안과 주요 조건 확인",
-                    "필요 서류 목록 확인",
-                    "이전 합의 내용과 변경 사항 대조");
-            default -> List.of();
+    private static Predicate<TaskDocument> range(LocalDate start, LocalDate end) {
+        return task -> {
+            LocalDate due = dueDate(task);
+            return due != null && !due.isBefore(start) && !due.isAfter(end);
         };
     }
 
-    private record StoredTask(String taskId, TaskDocument task) { }
+    private static LocalDate dueDate(TaskDocument task) {
+        return task.dueDate() == null ? null : LocalDate.parse(task.dueDate());
+    }
+
+    private List<MorningBriefingResponse.BriefingItem> collect(List<TaskDocument> all, Predicate<TaskDocument> condition,
+                                                               Lookup lookup) {
+        return all.stream()
+                .filter(condition)
+                .map(task -> new MorningBriefingResponse.BriefingItem(
+                        task.taskId(), task.taskType(), task.content(), task.dueDate(), task.evidence(),
+                        rules.items(task), task.noteId(), task.counterpartPersonId(),
+                        lookup.name(task.counterpartPersonId()), lookup.slot(task.taskId()).at(),
+                        lookup.slot(task.taskId()).onCalendar(), MEETING_TYPES.contains(task.taskType())))
+                .toList();
+    }
+
+    /** 요청 한 번 동안 쓰는 이름·시각 조회. 같은 사람을 여러 번 읽지 않는다. */
+    private final class Lookup {
+        private final Long owner;
+        private final Map<String, String> names = new HashMap<>();
+        private Map<String, TaskScheduleLookup.Slot> times;
+
+        private Lookup(Long owner) {
+            this.owner = owner;
+        }
+
+        private String name(String personId) {
+            if (personId == null) return null;
+            if (!names.containsKey(personId)) names.put(personId, find(personId));
+            return names.get(personId);
+        }
+
+        private String find(String personId) {
+            try {
+                return people.get(personId, owner).name();
+            } catch (NoSuchElementException | IllegalArgumentException | IllegalStateException exception) {
+                return null;
+            }
+        }
+
+        private TaskScheduleLookup.Slot slot(String taskId) {
+            if (times == null) times = schedules.all(owner);
+            return times.getOrDefault(taskId, TaskScheduleLookup.Slot.NONE);
+        }
+    }
 }

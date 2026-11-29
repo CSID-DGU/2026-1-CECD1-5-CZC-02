@@ -3,7 +3,7 @@
 로그인·회원가입 record의 자동 `toString()`을 Spring MVC가 DEBUG/TRACE에서 출력하면서
 비밀번호가 로그에 남을 수 있었다. 로그인 응답에는 같은 경로로 accessToken이 포함될 수 있었다.
 
-- `LoginRequest`, `SignupRequest`, `AuthResponse`의 문자열 출력은 고정된 `REDACTED` 문장이다.
+- `LoginRequest`, `SignupRequest`, `AuthResponse`, `UserCreateRequest`, `IntegrationCreateRequest`의 문자열 출력은 고정된 `REDACTED` 문장이다.
   JSON 직렬화·필드 접근·유효성 검사와 실제 응답 토큰은 바꾸지 않는다.
 - `logback-spring.xml`의 `SensitiveAuthLogFilter`는 `/api/auth`와 그 하위 요청을 처리하는 동안
   `org.springframework.web.*`의 진단 로그를 차단한다. 검증 실패의 rejectedValue·깨진 JSON·
@@ -30,4 +30,10 @@ MVC TRACE와 상세 요청 출력이 켜진 상태에서 성공·실패 로그�
 예외 종류, 5자리 영숫자 SQL 상태 코드, 숫자 DB 오류 코드만 기록한다.
 사용자 응답은 기존 500 상태와 일반 오류 문구를 유지한다.
 가짜 입력값이 포함된 SQL 예외, SQL 원인이 없는 오류, 비정상 SQL 상태 코드 검사 3개를 추가했다.
-이 보호 범위는 공용 예외 처리기의 출력이며, DB 드라이버·ORM의 별도 진단 로그 전체를 보장하지 않는다.
+Hibernate `SqlExceptionHelper`의 ERROR 줄(입력값이 담긴 DB 메시지)은 필터가 막고 오류 번호가 있는 WARN 줄은 남긴다.
+그 밖의 DB 드라이버·ORM 진단 로그 전체를 보장하지는 않는다.
+
+## 남은 제한
+
+`logback-spring.xml`은 콘솔에만 출력한다. `logging.file.name`을 줘도 파일이 생기지 않는다.
+파일 로그가 필요해지면 파일 출력을 추가하면서 같은 필터가 적용되는지 확인한다.

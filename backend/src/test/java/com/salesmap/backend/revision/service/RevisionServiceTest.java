@@ -107,6 +107,7 @@ class RevisionServiceTest {
         assertThat(response.acceptedWithoutEditTargetCount()).isEqualTo(1);
         assertThat(response.acceptedWithoutEditRate()).isEqualTo(0.5);
         assertThat(response.fields()).singleElement().satisfies(field -> {
+            assertThat(field.screen()).isEqualTo("MEETING_NOTE_REVIEW");
             assertThat(field.fieldName()).isEqualTo("fields.discussion");
             assertThat(field.decisionCount()).isEqualTo(2);
             assertThat(field.editedCount()).isEqualTo(1);

@@ -884,7 +884,7 @@ Response data: `enabled`, `demoAccountEmail`, `anchorDate`, `deliveredStage`, `l
 
 ### POST /api/users · GET /api/users/{id}
 
-1학기 초기 사용자 생성·조회 API (회원가입은 `/api/auth/signup` 사용). Authorization: 필요
+1학기 초기 사용자 생성·조회 API (회원가입은 `/api/auth/signup` 사용). Authorization: 필요. 조회는 본인만 되고(다른 사람은 403), 비밀번호는 8자 이상이어야 한다.
 
 ## Tasks (할 일, C)
 
@@ -959,6 +959,22 @@ Request: `{ "sourceId": "src_12" }`. 상태는 그대로 두고 수정 기록에
 ### GET /api/briefings/morning?date=YYYY-MM-DD
 
 아침 묶음 브리핑 (규칙 6: 하루 1회 묶음). `CONFIRMED` 할 일 중 그날·다음 날이 기한인 것을 준비 항목과 함께 묶어 반환한다. 날짜를 빼면 KST 오늘. 조회만 하고 발송하지 않는다. Authorization 필요.
+
+### GET /api/briefings/today?date=YYYY-MM-DD
+
+오늘 화면용 묶음: `dueToday`(오늘 기한) · `overdue`(기한 지남) · `pendingConfirmation`(확인 전) · `tomorrowPreparation`(내일 기한). 항목마다 `counterpartName`(인물 대장의 이름, 모르면 null), `meetingAt`(이 할 일로 만든 일정 시각, 없으면 null), `onCalendar`(구글 캘린더에 올라갔는지), `meeting`(미팅성 할 일인지)이 붙는다.
+
+### GET /api/briefings/confirmed-tasks · GET /api/briefings/preparation
+
+같은 항목 형식. 확정한 할 일 전체 / 다음 날이 기한인 확정 할 일.
+
+### GET /api/briefings/preparation/{taskId}
+
+S-01 미팅 준비 한 건 (D-033). 같은 상대의 확정 회의록·할 일에서 `summary`(지난 요지), `openPromises`(안 지킨 약속), `questions`(물어볼 것), `contacts`(지난 기록 수), `openTaskCount`, `preparationItems`를 모은다. 문장마다 `source`(`noteId`, `occurredAt`, `mail`, `evidence`)가 붙고 기록이 없으면 빈 목록이다. 본인 할 일이 아니면 403, 없으면 404.
+
+### POST /api/briefings/calendar-registration
+
+확정한 할 일을 사람이 고른 시각으로 등록한다. 구글에 못 올라가도 앱 일정은 남고 `googleCalendarEventId`가 null이다.
 
 ## Notifications (앱 안 알림)
 

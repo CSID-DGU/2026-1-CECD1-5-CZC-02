@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Building2, Mail, RefreshCcw, UserRound, Sparkles } from 'lucide-react';
 import { getCustomers, getCustomerTimeline } from '../api/customers';
 import { getApiErrorMessage } from '../api/errors';
@@ -24,6 +25,13 @@ function formatDateTime(value) {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+// 예전에 저장된 설명에는 처리 유형이 코드로 남아 있다
+const ACTION_LABELS = { CREATE: '일정 생성', UPDATE: '일정 변경', CANCEL: '일정 취소', CONFIRM: '일정 확인', UNKNOWN: '확인 필요' };
+
+function formatDescription(value) {
+  return formatEmpty(value).replace(/(처리 유형: )(CREATE|UPDATE|CANCEL|CONFIRM|UNKNOWN)/g, (_, label, code) => label + ACTION_LABELS[code]);
 }
 
 function formatActivityType(type) {
@@ -61,6 +69,8 @@ function displayContactName(customer) {
 }
 
 export function CustomerTimelinePage() {
+  const [searchParams] = useSearchParams();
+  const requestedId = Number(searchParams.get('customerId')) || null;
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [timeline, setTimeline] = useState(null);
@@ -79,7 +89,8 @@ export function CustomerTimelinePage() {
       const result = await getCustomers();
       setCustomers(result);
       if (result.length > 0) {
-        setSelectedCustomerId((currentId) => currentId || result[0].customerContactId);
+        setSelectedCustomerId((currentId) => currentId
+          || (result.some((item) => item.customerContactId === requestedId) ? requestedId : result[0].customerContactId));
       }
     } catch (error) {
       console.error('Failed to load customers:', error);
@@ -87,7 +98,7 @@ export function CustomerTimelinePage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [requestedId]);
 
   useEffect(() => {
     loadCustomers();
@@ -263,7 +274,7 @@ export function CustomerTimelinePage() {
                             <span className="text-xs text-gray-500 shrink-0">{formatDateTime(activity.occurredAt)}</span>
                           </div>
                           <p className="text-sm text-gray-600 whitespace-pre-wrap break-words mt-3">
-                            {formatEmpty(activity.description)}
+                            {formatDescription(activity.description)}
                           </p>
                         </div>
                       </div>

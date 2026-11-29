@@ -4,7 +4,7 @@ import pytest
 
 from app.llm.base import LLMError
 from .engine import extract_tasks, CONTRACTS, _validator
-from .llm_classifier import suggest_task_type
+from .llm_classifier import request_suggester, suggest_task_type
 import json
 
 
@@ -20,13 +20,34 @@ def test_strict_output_and_local_model(data, expected):
         assert suggest_task_type('가상 업무') == expected
         assert provider.call_args.kwargs['task_models'] == {'task_type': 'gemma4:e4b'}
         assert provider.call_args.kwargs['task_think'] == {'task_type': False}
-        assert provider.call_args.kwargs['timeout_seconds'] == 30
+        assert provider.call_args.kwargs['timeout_seconds'] == 90
 
 
 def test_unavailable_keeps_none():
     with patch('app.tasks.llm_classifier.OllamaProvider') as provider:
         provider.return_value.generate.side_effect = LLMError('offline')
         assert suggest_task_type('가상 업무') == 'NONE'
+
+
+def test_request_stops_asking_after_first_failure():
+    with patch('app.tasks.llm_classifier.OllamaProvider') as provider:
+        generate = provider.return_value.generate
+        generate.side_effect = LLMError('timeout')
+        suggest = request_suggester()
+        assert [suggest('가상 업무 1'), suggest('가상 업무 2')] == ['NONE', 'NONE']
+        assert generate.call_count == 1
+        generate.side_effect = None
+        generate.return_value.data = {'taskType': 'VISIT_PREP'}
+        assert request_suggester()('가상 업무 3') == 'VISIT_PREP'  # 다음 요청은 다시 시도한다
+
+
+def test_request_keeps_asking_after_none():
+    with patch('app.tasks.llm_classifier.OllamaProvider') as provider:
+        generate = provider.return_value.generate
+        generate.return_value.data = {'taskType': 'NONE'}
+        suggest = request_suggester()
+        suggest('가상 업무 1'), suggest('가상 업무 2')
+        assert generate.call_count == 2
 
 
 def test_only_rule_none_calls_llm_and_preserves_contract():

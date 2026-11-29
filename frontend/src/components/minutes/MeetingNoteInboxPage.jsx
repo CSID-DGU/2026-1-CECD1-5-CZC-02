@@ -7,6 +7,7 @@ import { identityApi } from '../identity/identityApi';
 import { listTasks } from '../tasks/taskApi';
 import { listTalents } from '../../api/talents';
 import { buildInboxSummary, runWithLimit } from './inboxItems';
+import { InboxTabs } from '../InboxTabs';
 import { MeetingNoteListItem } from './MeetingNotePage';
 import { ARCHIVE_CONFIRM_MESSAGE } from './meetingNoteUtils';
 
@@ -136,6 +137,7 @@ export function MeetingNoteInboxPage() {
   return (
     <div className="h-full overflow-auto p-6">
       <div className="mx-auto max-w-3xl text-left">
+        <InboxTabs />
         <div className="mb-4 flex flex-wrap items-baseline gap-3">
           <h2 className="text-[22px] font-bold tracking-tight text-slate-900" style={{ fontFamily: 'var(--display)' }}>
             확인 대기함

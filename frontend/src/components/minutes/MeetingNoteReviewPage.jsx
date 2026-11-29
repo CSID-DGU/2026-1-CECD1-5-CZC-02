@@ -10,7 +10,7 @@ import {
 } from '../../api/meetingNotes';
 import { getApiErrorMessage } from '../../api/errors';
 import { getMe } from '../../api/auth';
-import { importTasks, listTasks, loadTask, saveTask } from '../tasks/taskApi';
+import { importTasks, listTasks, saveUnchanged } from '../tasks/taskApi';
 import {
   ARCHIVE_CONFIRM_MESSAGE,
   FIELD_DEFS,
@@ -18,7 +18,9 @@ import {
   cloneFields,
   findEvidenceRange,
   formatMeetingDateTime,
+  meetingQuestions,
   reviewPeople,
+  suggestCounterparts,
   sameJson,
   splitSentences,
   unlinkedParticipants,
@@ -113,7 +115,6 @@ export function MeetingNoteReviewPage() {
   const [identityLoaded, setIdentityLoaded] = useState(false);
   const [showLinkWarning, setShowLinkWarning] = useState(false);
   const participantsRef = useRef(null);
-  const taskVersions = useRef(new Map());
 
   const handleIdentityItems = useCallback((items, loaded) => {
     setIdentityItems(items);
@@ -144,13 +145,8 @@ export function MeetingNoteReviewPage() {
     };
   }, [noteId, applyNote]);
 
-  // 이 회의록에서 나온 할 일만, 수정할 때 쓸 버전(ETag)과 함께 불러온다
-  const fetchNoteTasks = useCallback(async () => {
-    const owned = await listTasks();
-    const details = await Promise.all(owned.filter((task) => task.noteId === noteId).map((task) => loadTask(task.taskId)));
-    taskVersions.current = new Map(details.map(({ task, etag }) => [task.taskId, etag]));
-    return details.map(({ task }) => task);
-  }, [noteId]);
+  // 이 회의록에서 나온 할 일만 불러온다
+  const fetchNoteTasks = useCallback(async () => (await listTasks()).filter((task) => task.noteId === noteId), [noteId]);
 
   useEffect(() => {
     let ignore = false;
@@ -193,16 +189,16 @@ export function MeetingNoteReviewPage() {
 
   // C 패널의 onSave: 저장·수정 기록이 끝난 뒤 resolve한다. 거절하면 C 패널이 입력을 유지하고 오류를 보인다
   const saveNoteTask = async (task) => {
-    try {
-      await saveTask(task, taskVersions.current.get(task.taskId));
-    } catch (error) {
-      if (error.response?.status === 409) {
-        throw new Error('다른 화면에서 이 할 일이 바뀌었어요. "할 일 새로고침"을 눌러 최신 내용을 본 뒤 다시 저장해 주세요.', { cause: error });
-      }
-      throw error;
-    }
+    await saveUnchanged(task, tasks.find((item) => item.taskId === task.taskId));
     setTasks(await fetchNoteTasks());
   };
+
+  // 상대방이 분명한 확인 전 할 일에 그 사람을 채운다. 확정은 여전히 하나씩 한다
+  const fillCounterparts = (suggestions) => runTaskAction(async () => {
+    for (const { task, personId } of suggestions) {
+      await saveUnchanged({ ...task, counterpartPersonId: personId }, task);
+    }
+  });
 
   const meetingNote = note?.meetingNote;
   const content = note?.source?.content || '';
@@ -233,6 +229,12 @@ export function MeetingNoteReviewPage() {
   const people = useMemo(() => reviewPeople(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
   const unlinked = useMemo(() => unlinkedParticipants(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
 
+  const counterpartSuggestions = useMemo(
+    () => suggestCounterparts(meetingNote, identityItems, tasks || []),
+    [meetingNote, identityItems, tasks],
+  );
+  const suggestedNames = [...new Set(counterpartSuggestions.map(({ name }) => name))].join(', ');
+
   // 고친 문항만 보낸다. 서버가 바뀐 값마다 수정 기록(revision)을 남긴다.
   const saveChanges = async () => {
     if (!isDirty) {
@@ -248,6 +250,26 @@ export function MeetingNoteReviewPage() {
     applyNote(saved);
     return saved;
   };
+
+  // 메뉴로 나가도 고친 값이 사라지지 않게 "나중에"처럼 저장한다. 빈 항목이 있으면 저장하지 않는다.
+  const pendingSave = useRef(null);
+  useEffect(() => {
+    pendingSave.current = isDirty && !readOnly && !hasEmptyText(fields, perPerson)
+      ? { noteId, payload: isLight ? { perPerson } : { fields: Object.fromEntries(changedFieldKeys.map((key) => [key, fields[key]])) } }
+      : null;
+  });
+  useEffect(() => () => {
+    const pending = pendingSave.current;
+    if (pending) {
+      updateMeetingNote(pending.noteId, pending.payload).catch(() => {});
+    }
+  }, [noteId]);
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   const runAction = async (action) => {
     setIsSaving(true);
@@ -314,6 +336,7 @@ export function MeetingNoteReviewPage() {
     return (
       <div className="p-6">
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadMessage}</p>
+        <button type="button" onClick={() => navigate('/meeting-notes')} className="mt-3 text-sm font-semibold text-blue-600 hover:underline">← 미팅 기록으로</button>
       </div>
     );
   }
@@ -333,7 +356,7 @@ export function MeetingNoteReviewPage() {
       <div className="min-h-0 flex-1 overflow-auto p-6">
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-left">
           <h2 className="text-[22px] font-bold tracking-tight text-slate-900" style={{ fontFamily: 'var(--display)' }}>
-            확인하고 확정하기
+            {meetingNote.status === 'CONFIRMED' ? '확정한 회의록' : archived ? '보관한 회의록' : '확인하고 확정하기'}
           </h2>
           <StatusBadge status={meetingNote.status} />
           {archived && <ArchivedBadge />}
@@ -370,7 +393,7 @@ export function MeetingNoteReviewPage() {
           <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-left text-xs text-amber-800">
             {note.llmProvider === 'mock'
               ? 'AI 모듈을 부르지 않는 mock 모드라 샘플 회의록이에요.'
-              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 직접 채워 주세요. (${note.llmFallbackReason})`}
+              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.`}
           </p>
         )}
 
@@ -467,6 +490,16 @@ export function MeetingNoteReviewPage() {
               </button>
             </div>
             {taskMessage && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{taskMessage}</p>}
+            {counterpartSuggestions.length > 0 && !readOnly && (
+              <button
+                type="button"
+                onClick={() => fillCounterparts(counterpartSuggestions)}
+                disabled={isLoadingTasks}
+                className="mb-2 w-full rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+              >
+                상대방이 빈 할 일 {counterpartSuggestions.length}건에 {suggestedNames} 채우기
+              </button>
+            )}
             {tasks === null ? (
               <p className="flex items-center gap-2 text-sm text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" /> 할 일을 불러오는 중…
@@ -479,6 +512,7 @@ export function MeetingNoteReviewPage() {
                 onSelectEvidence={setSelectedEvidence}
                 onSave={saveNoteTask}
                 people={people}
+                meetingQuestionIds={meetingQuestions(meetingNote, tasks)}
                 currentUserId={currentUserId}
               />
             )}
@@ -519,11 +553,11 @@ export function MeetingNoteReviewPage() {
             ) : meetingNote.status === 'CONFIRMED' ? (
               <span>
                 <b className="text-emerald-700">확정된 회의록</b>
-                {note.confirmedWithoutEdit ? ' · AI 결과를 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
+                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
               </span>
             ) : (
               <span>
-                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 다음 접촉의 일정 등록은 <b>연결 예정</b>
+                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
                 {isDirty && <span className="ml-2 text-amber-700">· 저장 안 한 수정 있음</span>}
                 {confirmBlockedReason && <span className="mt-1 block text-xs text-amber-700">{confirmBlockedReason}</span>}
               </span>

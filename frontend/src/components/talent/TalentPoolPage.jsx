@@ -188,7 +188,7 @@ export function TalentPoolPage() {
               key={tab.value}
               type="button"
               onClick={() => setSearchParams(tab.value ? { status: tab.value } : {})}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${status === tab.value ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${status === tab.value ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}
             >
               {tab.label}
             </button>
@@ -207,7 +207,7 @@ export function TalentPoolPage() {
             투입 가능
             <input value={filters.availableBy} onChange={setField('availableBy')} type="date" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
           </label>
-          <button type="submit" className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700">찾기</button>
+          <button type="submit" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">찾기</button>
         </form>
 
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -215,7 +215,7 @@ export function TalentPoolPage() {
           {!message && rows === null && (
             <p className="flex items-center gap-2 p-4 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중…</p>
           )}
-          {rows?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">조건에 맞는 인력이 없어요.</p>}
+          {rows?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">{status || Object.values(applied).some(Boolean) ? '조건에 맞는 인력이 없어요.' : '아직 올린 이력서가 없어요. 위에서 이력서를 올리면 여기에 나타나요.'}</p>}
           {rows?.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -242,7 +242,7 @@ export function TalentPoolPage() {
                         <div className="truncate text-xs text-slate-400" style={{ maxWidth: 220 }}>{row.fileName}</div>
                       </td>
                       <td className="px-2 py-2.5">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[row.status]}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 whitespace-nowrap text-xs font-semibold ${STATUS_STYLE[row.status]}`}>
                           {row.status === 'PROCESSING' && <Loader2 className="h-3 w-3 animate-spin" />}
                           {STATUS_LABELS[row.status]}
                           {row.status === 'PROCESSING' && row.queuePosition > 1 ? ` · 대기 ${row.queuePosition - 1}건` : ''}
@@ -252,10 +252,10 @@ export function TalentPoolPage() {
                             <AlertTriangle className="h-3 w-3" /> AI 실패 · 규칙 결과만
                           </div>
                         )}
-                        {row.status === 'FAILED' && row.errorMessage && <div className="mt-1 text-[11px] text-red-600">{row.errorMessage}</div>}
+                        {row.status === 'FAILED' && row.errorMessage && <div className="mt-1 max-w-[180px] text-[11px] text-red-600">{row.errorMessage}</div>}
                       </td>
-                      <td className="px-2 py-2.5 text-slate-700">{row.status === 'PROCESSING' ? '' : careerText(row.careerMonths)}</td>
-                      <td className="px-2 py-2.5 text-slate-700">{GRADE_LABELS[row.grade] || ''}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-slate-700">{row.status === 'PROCESSING' ? '' : careerText(row.careerMonths)}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-slate-700">{GRADE_LABELS[row.grade] || ''}</td>
                       <td className="px-2 py-2.5">
                         <div className="flex flex-wrap gap-1">
                           {row.skills.slice(0, 6).map((skill) => (

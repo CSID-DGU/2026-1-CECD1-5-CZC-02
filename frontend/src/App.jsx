@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from './components/LoginPage';
 import { DashboardLayout } from './components/DashboardLayout';
-import { Dashboard } from './components/Dashboard';
 import { SettingsPage } from './components/SettingsPage';
 import { MessageView } from './components/MessageView';
 import { JandiComingSoon } from './components/JandiComingSoon';
@@ -17,7 +16,8 @@ import { PeopleScreen } from './components/identity/PeopleScreen.jsx';
 import { TalentPoolPage } from './components/talent/TalentPoolPage';
 import { TalentReviewPage } from './components/talent/TalentReviewPage';
 import { TalentMatchPage } from './components/talent/TalentMatchPage';
-import { TodayBriefingPage } from './components/briefing/TodayBriefingPage';
+import { TodayPage } from './components/today/TodayPage';
+import { MeetingPreparationPage } from './components/briefing/MeetingPreparationPage';
 import { PreparationBriefingPage } from './components/briefing/PreparationBriefingPage';
 import { CalendarRegistrationPage } from './components/briefing/CalendarRegistrationPage';
 
@@ -36,19 +36,22 @@ export default function App() {
     <BrowserRouter>
       <div className="size-full">
         <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/" element={<Navigate to={localStorage.getItem('accessToken') ? '/today' : '/login'} replace />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/dashboard" element={
+          <Route path="/today" element={
             <ProtectedRoute>
               <DashboardLayout>
-                <Dashboard />
+                <TodayPage />
               </DashboardLayout>
             </ProtectedRoute>
           } />
-          <Route path="/briefing/today" element={
+          {/* 예전 주소로 들어와도 같은 화면을 본다 */}
+          <Route path="/dashboard" element={<Navigate to="/today" replace />} />
+          <Route path="/briefing/today" element={<Navigate to="/today" replace />} />
+          <Route path="/briefing/preparation/:taskId" element={
             <ProtectedRoute>
               <DashboardLayout>
-                <TodayBriefingPage />
+                <MeetingPreparationPage />
               </DashboardLayout>
             </ProtectedRoute>
           } />
@@ -178,6 +181,7 @@ export default function App() {
               </DashboardLayout>
             </ProtectedRoute>
           } />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
     </BrowserRouter>

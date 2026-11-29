@@ -4,7 +4,7 @@ import { identityError, personLabel } from './identityUtils.js';
 export function MergeComparison({ target, source }) {
   return <div className="people-merge-comparison">
     {[['유지할 대표 인물', target], ['합칠 인물 · 원본 보존', source]].map(([label, person]) =>
-      <section key={label}><h4>{label}</h4><strong>{personLabel(person)}</strong><p>{person.personId}</p>
+      <section key={label}><h4>{label}</h4><strong>{personLabel(person)}</strong>
         <p>이메일: {person.emails?.join(' · ') || '미등록'}</p><p>전화: {person.phones?.join(' · ') || '미등록'}</p>
         <p>별칭: {person.nameVariants?.join(' · ') || '미등록'}</p><p>부서: {person.department || '미등록'} · 직함: {person.title || '미등록'}</p>
         <p>이전 소속: {person.companyHistory?.map(h => [h.company, h.title, h.until].filter(Boolean).join(' · ')).join(' / ') || '미등록'}</p>
@@ -66,17 +66,17 @@ export function PersonMergePanel({ person, history, apiClient, onChanged }) {
       <p className="people-notice">이름이 같아도 다른 사람일 수 있어요. 두 인물을 직접 비교해 주세요. 대표 이름·현재 소속은 유지하고, 등록된 별칭·연락처·이전 소속과 미팅 이력을 함께 보여 줘요. 원본은 보존하며 되돌릴 수 있어요.</p>
       <form className="people-merge-search" onSubmit={search}><label>합칠 인물 검색<input value={query} onChange={e => { setQuery(e.target.value); setSearched(false); setResults([]); setSource(null); setConfirmed(false); }} maxLength={200} disabled={busy} placeholder="이름 · 회사 · 이메일" /></label><button className="people-button" disabled={busy}>검색</button></form>
       {searched && !results.length && <p>이 페이지에 병합할 인물이 없어요.</p>}
-      <ul className="people-merge-results">{results.map(item => <li key={item.personId}><label><input type="radio" name="merge-source" checked={source?.personId === item.personId} disabled={busy} onChange={() => { setSource(item); setConfirmed(false); }} />{personLabel(item)} · {item.personId}</label></li>)}</ul>
+      <ul className="people-merge-results">{results.map(item => <li key={item.personId}><label><input type="radio" name="merge-source" checked={source?.personId === item.personId} disabled={busy} onChange={() => { setSource(item); setConfirmed(false); }} />{personLabel(item)}</label></li>)}</ul>
       {searched && <div className="people-merge-actions"><button className="people-button" disabled={busy || page === 0} onClick={e => search(e, page - 1)}>이전</button><button className="people-button" disabled={busy || !more} onClick={e => search(e, page + 1)}>다음</button></div>}
       {source && <><MergeComparison target={person} source={source} />
-        <label className="people-merge-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />두 기록이 같은 사람임을 확인했고, {person.name}({person.personId})을 대표로 유지합니다.</label>
+        <label className="people-merge-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />두 기록이 같은 사람임을 확인했고, {personLabel(person)}을(를) 대표로 유지합니다.</label>
         <button className="people-button people-merge-submit" disabled={busy || !confirmed} onClick={merge}>{busy ? '처리 중…' : '확인한 두 인물 병합하기'}</button></>}
       <h3>병합·되돌리기 감사 기록</h3>
       {!audit.length && <p>병합 기록이 없어요.</p>}
       {audit.map(record => <article className="people-merge-audit" key={record.mergeId}>
-        <p><strong>{record.sourceBefore.name} ({record.sourcePersonId}) → {record.targetBefore.name} ({record.targetPersonId})</strong></p>
-        <p>병합: 사용자 {record.mergedBy} · {record.mergedAt.replace('T', ' ')} (KST)</p>
-        {!record.active && <p>되돌림: 사용자 {record.undoneBy} · {record.undoneAt.replace('T', ' ')} (KST)</p>}
+        <p><strong>{personLabel(record.sourceBefore)} → {personLabel(record.targetBefore)}</strong></p>
+        <p>병합: {record.mergedAt.slice(0, 16).replace('T', ' ')}</p>
+        {!record.active && <p>되돌림: {record.undoneAt.slice(0, 16).replace('T', ' ')}</p>}
         <details><summary>병합 전 정보 보기</summary><MergeComparison target={record.targetBefore} source={record.sourceBefore} /></details>
         {record.active && (undoId === record.mergeId ? <div className="people-merge-actions"><span>두 인물을 다시 분리할까요? 미팅 원본은 보존됩니다.</span><button className="people-button" disabled={busy} onClick={() => undo(record)}>병합 되돌리기 확인</button><button className="people-button" disabled={busy} onClick={() => setUndoId(null)}>취소</button></div>
           : <button className="people-button" disabled={busy} onClick={() => setUndoId(record.mergeId)}>이 병합 되돌리기</button>)}

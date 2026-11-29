@@ -23,3 +23,8 @@ export async function registerTaskOnCalendar(taskId, scheduleDateTime) {
   return response.data.data;
 }
 
+/** S-01 미팅 하나의 준비 브리핑 (지난 요지·남은 약속·물어볼 것) */
+export async function getMeetingPreparation(taskId) {
+  const response = await api.get(`/api/briefings/preparation/${encodeURIComponent(taskId)}`);
+  return response.data.data;
+}

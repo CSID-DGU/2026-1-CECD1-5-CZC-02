@@ -22,7 +22,7 @@ export function SubmissionBriefingSlot({ taskId }) {
 
   if (!lists.length) return null;
   return (
-    <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+    <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
       <div className="mb-2 flex items-center gap-2">
         <Users className="h-4 w-4 text-blue-600" />
         <h2 className="text-sm font-bold text-slate-700">제출한 후보</h2>

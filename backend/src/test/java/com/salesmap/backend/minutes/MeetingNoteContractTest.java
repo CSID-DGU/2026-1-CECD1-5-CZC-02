@@ -24,7 +24,6 @@ import com.salesmap.backend.user.entity.UserStatus;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -162,7 +161,6 @@ class MeetingNoteContractTest {
                 // 할 일 형식은 C 패키지 테스트가 검사한다
                 mock(TaskDraftClient.class),
                 (revision, userId) -> revisions.add(revision),
-                mock(ApplicationEventPublisher.class),
                 objectMapper
         );
     }

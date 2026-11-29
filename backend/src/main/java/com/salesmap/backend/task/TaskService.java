@@ -25,6 +25,17 @@ public class TaskService {
     public List<TaskDocument> list(Long owner) {
         return tasks.findByOwnerIdOrderByIdDesc(owner).stream().map(this::document).toList();
     }
+    /** 여러 건을 모아 보여 주는 쪽(브리핑)에서 쓴다. 읽을 수 없는 저장본 하나 때문에 전체가 막히지 않게 건너뛴다. */
+    @Transactional(readOnly = true)
+    public List<TaskDocument> listReadable(Long owner) {
+        List<TaskDocument> result = new ArrayList<>();
+        for (TaskEntry entry : tasks.findByOwnerIdOrderByIdDesc(owner)) {
+            try { result.add(document(entry)); }
+            catch (IllegalArgumentException | IllegalStateException ignored) { }
+        }
+        return result;
+    }
+
     @Transactional(readOnly = true)
     public TaskDocument get(String id, Long owner) { return document(owned(id, owner)); }
 

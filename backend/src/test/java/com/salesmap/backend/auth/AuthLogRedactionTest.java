@@ -135,6 +135,10 @@ class AuthLogRedactionTest {
         var auth = new AuthResponse("Bearer", TOKEN, 3600L, null);
         assertThat(login.toString() + signup + ApiResponse.success(auth))
                 .doesNotContain(EMAIL, PASSWORD, TOKEN, signup.name()).contains("REDACTED");
+        assertThat(new com.salesmap.backend.user.dto.UserCreateRequest(EMAIL, "가상로그검사", PASSWORD).toString())
+                .doesNotContain(EMAIL, PASSWORD).contains("REDACTED");
+        assertThat(new com.salesmap.backend.integration.dto.IntegrationCreateRequest("GMAIL", EMAIL, TOKEN, TOKEN, null).toString())
+                .doesNotContain(EMAIL, TOKEN).contains("REDACTED");
         assertThat(json.readValue(json.writeValueAsString(login), LoginRequest.class)).isEqualTo(login);
         assertThat(json.readTree(json.writeValueAsString(auth)).get("accessToken").asText()).isEqualTo(TOKEN);
     }

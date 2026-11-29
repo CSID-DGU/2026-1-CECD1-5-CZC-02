@@ -102,10 +102,10 @@ public class SourceService {
     @Transactional
     public void deleteSource(Long sourceId, Long authenticatedUserId) {
         Source source = sourceRepository.findById(sourceId)
-                .orElseThrow(() -> new NoSuchElementException("?먮낯 ?곗씠?곕? 李얠쓣 ???놁뒿?덈떎."));
+                .orElseThrow(() -> new NoSuchElementException("원본 데이터를 찾을 수 없습니다."));
 
         if (!source.getUser().getId().equals(authenticatedUserId)) {
-            throw new AccessDeniedException("?대떦 ?먮낯 ?곗씠?곗뿉 ?묎렐??沅뚰븳???놁뒿?덈떎.");
+            throw new AccessDeniedException("해당 원본 데이터에 접근할 권한이 없습니다.");
         }
 
         source.markDeleted();
