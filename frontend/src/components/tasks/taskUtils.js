@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../api/errors.js';
 export const TASK_TYPES = {
   MEETING_PREP: '미팅 준비', VISIT_PREP: '방문·출장 준비', CONTRACT_PREP: '계약 준비',
   RENEWAL_INTERVIEW: '만료 대응 면담', PROPOSAL_SUBMISSION: '제안서·인력 제출',
@@ -29,7 +30,7 @@ export function editedDocument(task, changes) {
   return next;
 }
 export function errorMessage(error) {
-  return error?.response?.data?.message || error?.message || '처리하지 못했어요. 다시 시도해 주세요.';
+  return getApiErrorMessage(error || {});
 }
 
 export function assigneeLabel(assignee, currentUserId) {
@@ -56,4 +57,10 @@ export function sortForPerson(tasks) {
   const order = { CONFIRMED: 0, DRAFT: 1, DONE: 2 };
   return tasks.filter(task => task.status in order)
     .sort((a, b) => order[a.status] - order[b.status] || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+}
+
+/** 할 일 칸의 순서: 기한이 이른 것 먼저, 기한을 모르는 것은 뒤. 끝난 일은 최근 것 먼저(받은 순서 그대로). */
+export function sortForColumn(tasks, status) {
+  if (['DONE', 'CANCELLED'].includes(status)) return tasks;
+  return [...tasks].sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 }

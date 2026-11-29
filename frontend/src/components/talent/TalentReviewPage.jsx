@@ -192,7 +192,7 @@ export function TalentReviewPage() {
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-6 lg:grid-cols-2">
+      {summary.status !== 'FAILED' && <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-6 lg:grid-cols-2">
         <div ref={sourcePane} className="min-h-[240px] overflow-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           <div className="mb-2 text-xs font-semibold text-slate-500">원문 (노란 줄 = 값을 뽑은 곳, 근거를 누르면 위치로 가요)</div>
           {rows.length <= 1 && !rows[0]?.line && <p className="text-sm text-slate-400">원문이 없어요.</p>}
@@ -328,7 +328,7 @@ export function TalentReviewPage() {
             </>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

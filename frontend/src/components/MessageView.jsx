@@ -1,10 +1,10 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createAnalysis, createGroupAnalysis, generateReplyDraft, sendReplyDraft, getAnalysesBySource, getAnalysisById, rejectAnalysis, updateAnalysis } from '../api/analyses';
 import { getApiErrorMessage } from '../api/errors';
 import { getSalesmapRecordsByAnalysis, registerSalesmapRecord } from '../api/salesmapRecords';
 import { deleteSource, getSourceById, getSources } from '../api/sources';
-import { collectGmailMessages } from '../api/integrations';
+import { collectGmailMessages, getIntegrations } from '../api/integrations';
 import { getAutoPipelineStatus } from '../api/autoPipeline';
 import { startBulkAnalysis } from '../api/analysisJobs';
 import { useActivity } from './useActivityFeed';
@@ -348,8 +348,13 @@ function formatAnalysisEngine(analysis) {
   }
 }
 
+const SOURCE_PAGE_SIZE = 30;
+
+function formatMailDate(value) {
+  return value ? `${value.slice(5, 10).replace('-', '/')} ${value.slice(11, 16)}` : '';
+}
+
 export function MessageView() {
-  const isDev = import.meta.env.DEV;
   const { source } = useParams();
   const navigate = useNavigate();
   const [backendSources, setBackendSources] = useState([]);
@@ -360,11 +365,14 @@ export function MessageView() {
   const [sourceAnalyses, setSourceAnalyses] = useState([]);
   const [sourceDetailMessage, setSourceDetailMessage] = useState('');
   const [analysisActionMessage, setAnalysisActionMessage] = useState('');
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analyzingSourceId, setAnalyzingSourceId] = useState(null);
   const [isDeletingSource, setIsDeletingSource] = useState(false);
   const [salesmapRecordsByAnalysisId, setSalesmapRecordsByAnalysisId] = useState({});
   const [salesmapActionByAnalysisId, setSalesmapActionByAnalysisId] = useState({});
   const [registeringAnalysisId, setRegisteringAnalysisId] = useState(null);
+  const [gmailConnected, setGmailConnected] = useState(null);
+  const [hasMoreSources, setHasMoreSources] = useState(false);
+  const loadedPages = useRef(1);
   const sourceItemRefs = useRef({});
   const { job: analysisJob, dataVersion, refresh: refreshActivity } = useActivity();
   const isBulkAnalyzing = Boolean(analysisJob?.running);
@@ -372,6 +380,12 @@ export function MessageView() {
   const selectedSourceId = source?.startsWith('source-')
     ? Number(source.replace('source-', ''))
     : null;
+  // 오래 걸리는 분석·등록이 끝났을 때 다른 메일을 보고 있으면 그 화면을 덮어쓰지 않는다.
+  const openSourceId = useRef(selectedSourceId);
+  useEffect(() => {
+    openSourceId.current = selectedSourceId;
+  }, [selectedSourceId]);
+  const isAnalyzing = analyzingSourceId !== null;
   const senderHistorySources = selectedSourceDetail?.senderEmail
     ? backendSources
         .filter((item) => (
@@ -381,16 +395,14 @@ export function MessageView() {
         .slice(0, 5)
     : [];
 
-  const formatDetailedError = (error) => {
-    const backendData = error.response?.data?.data;
-    const detail = backendData ? ` / ${JSON.stringify(backendData)}` : '';
-    return `${getApiErrorMessage(error)}${detail}`;
-  };
+  const formatDetailedError = (error) => getApiErrorMessage(error);
 
   const fetchSources = useCallback(async () => {
     try {
-      const sources = await getSources();
+      const pages = await Promise.all(Array.from({ length: loadedPages.current }, (_, page) => getSources({ page, size: SOURCE_PAGE_SIZE })));
+      const sources = [...new Map(pages.flat().map((item) => [item.sourceId, item])).values()];
       setBackendSources(sources);
+      setHasMoreSources(pages.at(-1).length === SOURCE_PAGE_SIZE);
       setSourceListMessage(`${sources.length}건 확인됨`);
       return sources;
     } catch (error) {
@@ -409,6 +421,19 @@ export function MessageView() {
   useEffect(() => {
     fetchSources();
   }, [fetchSources]);
+
+  const handleLoadMore = () => {
+    loadedPages.current += 1;
+    fetchSources();
+  };
+
+  useEffect(() => {
+    let ignore = false;
+    getIntegrations()
+      .then((items) => { if (!ignore) setGmailConnected(items.some((item) => item.provider === 'GMAIL' && item.status === 'CONNECTED')); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
 
   // 자동 수집·분석 모드가 켜져 있으면, 서버가 백그라운드로 처리한 새 결과를 주기적으로 가져와 목록을 갱신한다.
   useEffect(() => {
@@ -521,6 +546,7 @@ export function MessageView() {
       return;
     }
 
+    let ignore = false;
     const fetchSourceDetail = async () => {
       try {
         setSourceDetailMessage('메일 상세 조회 중');
@@ -529,6 +555,7 @@ export function MessageView() {
           getAnalysesBySource(selectedSourceId),
         ]);
 
+        if (ignore) return;
         setSelectedSourceDetail(sourceDetail);
         setSourceAnalyses(latestAnalysisOnly(analyses));
         setSalesmapRecordsByAnalysisId({});
@@ -544,6 +571,7 @@ export function MessageView() {
           responseBody: error.response?.data,
           rawError: error,
         });
+        if (ignore) return;
         setSelectedSourceDetail(null);
         setSourceAnalyses([]);
         setSourceDetailMessage(getApiErrorMessage(error));
@@ -551,6 +579,7 @@ export function MessageView() {
     };
 
     fetchSourceDetail();
+    return () => { ignore = true; };
   }, [selectedSourceId]);
 
   const handleSourceClick = (sourceId) => {
@@ -600,13 +629,14 @@ export function MessageView() {
       return;
     }
 
+    const sourceId = selectedSourceId;
     const isGroupAnalysis = Boolean(selectedSourceDetail.sourceGroupId);
     const payload = isGroupAnalysis
       ? { sourceGroupId: selectedSourceDetail.sourceGroupId, analysisMode: 'ollama' }
       : { sourceId: selectedSourceId, analysisMode: 'ollama' };
 
     try {
-      setIsAnalyzing(true);
+      setAnalyzingSourceId(sourceId);
       setAnalysisActionMessage('');
 
       console.info('Creating analysis:', {
@@ -621,6 +651,7 @@ export function MessageView() {
         ? await createGroupAnalysis(payload)
         : await createAnalysis(payload);
 
+      if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([createdAnalysis]);
       setSalesmapRecordsByAnalysisId({});
       setSalesmapActionByAnalysisId({});
@@ -636,13 +667,15 @@ export function MessageView() {
         responseBody: error.response?.data,
         rawError: error,
       });
+      if (openSourceId.current !== sourceId) return;
       setAnalysisActionMessage(`AI 분석 실패: ${formatDetailedError(error)}`);
     } finally {
-      setIsAnalyzing(false);
+      setAnalyzingSourceId(null);
     }
   };
 
   const handleRegisterSalesmap = async (analysisId) => {
+    const sourceId = selectedSourceId;
     const currentAnalysis = sourceAnalyses.find((analysis) => analysis.analysisId === analysisId);
     const actionType = currentAnalysis?.actionType;
 
@@ -651,7 +684,7 @@ export function MessageView() {
       const records = await getSalesmapRecordsByAnalysis(analysisId);
       const updatedAnalysis = await getAnalysisById(analysisId);
 
-      setSourceAnalyses([updatedAnalysis]);
+      if (openSourceId.current === sourceId) setSourceAnalyses([updatedAnalysis]);
       setSalesmapRecordsByAnalysisId((prev) => ({ ...prev, [analysisId]: records }));
       setSalesmapActionByAnalysisId((prev) => ({
         ...prev,
@@ -729,7 +762,9 @@ export function MessageView() {
       return;
     }
     try {
+      const sourceId = selectedSourceId;
       const rejected = await rejectAnalysis(analysisId);
+      if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([rejected]);
       setAnalysisActionMessage('AI 분석 결과를 거절했습니다.');
     } catch (error) {
@@ -740,7 +775,9 @@ export function MessageView() {
 
   const handleUpdateAnalysis = async (analysisId, payload) => {
     try {
+      const sourceId = selectedSourceId;
       const updatedAnalysis = await updateAnalysis(analysisId, payload);
+      if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([updatedAnalysis]);
       setAnalysisActionMessage('수정한 AI 분석 결과가 저장되었습니다.');
     } catch (error) {
@@ -794,7 +831,7 @@ export function MessageView() {
           </div>
 
           {backendSources.length > 0 ? (
-            <div className="space-y-2 max-h-96 overflow-y-auto">
+            <div className="space-y-2 max-h-[max(24rem,calc(100vh-24rem))] overflow-y-auto">
               {backendSources.map((item) => (
                 <button
                   key={item.sourceId}
@@ -816,7 +853,7 @@ export function MessageView() {
                     <p className="text-sm text-gray-800 truncate">{item.title}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
-                        className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                        className={`whitespace-nowrap text-[11px] font-medium px-1.5 py-0.5 rounded-full border ${
                           item.direction === 'SENT'
                             ? 'bg-slate-100 text-slate-500 border-slate-200'
                             : 'bg-teal-50 text-teal-700 border-teal-200'
@@ -824,7 +861,7 @@ export function MessageView() {
                       >
                         {item.direction === 'SENT' ? '보낸' : '받은'}
                       </span>
-                      <span className="text-xs text-gray-500">{formatSourceType(item.sourceType)}</span>
+                      <span className="whitespace-nowrap text-xs text-gray-500">{formatMailDate(item.sentAt || item.createdAt)}</span>
                     </div>
                   </div>
                   <p className="text-xs text-gray-500 mt-1 line-clamp-2 break-words">
@@ -833,9 +870,19 @@ export function MessageView() {
                   </p>
                 </button>
               ))}
+              {hasMoreSources && (
+                <button type="button" onClick={handleLoadMore} className="w-full rounded-md border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                  이전 메일 더 보기
+                </button>
+              )}
             </div>
           ) : (
-            <p className="text-xs text-gray-500">아직 수집된 메일이 없습니다.</p>
+            <p className="text-xs leading-5 text-gray-500">
+              아직 수집된 메일이 없습니다.{' '}
+              {gmailConnected === false
+                ? <>Gmail이 연결되어 있지 않아요. <Link to="/settings" className="font-semibold text-blue-600 hover:underline">설정에서 Gmail 연결하기 →</Link></>
+                : '"Gmail 새로고침"을 누르면 최근 30일 메일을 가져와요.'}
+            </p>
           )}
 
           {selectedSourceDetail?.senderEmail && senderHistorySources.length > 0 && (
@@ -902,12 +949,6 @@ export function MessageView() {
                     </button>
                   </div>
                 </div>
-                {isDev && (
-                  <div className="mb-2 text-left text-xs text-gray-400">
-                    메일 번호: {selectedSourceDetail.sourceId}
-                    {selectedSourceDetail.sourceGroupId ? ` / 묶음: ${selectedSourceDetail.sourceGroupId}` : ''}
-                  </div>
-                )}
                 <h4 className="text-sm text-gray-800 text-left mb-2 break-words">
                   {formatEmpty(selectedSourceDetail.title)}
                 </h4>
@@ -941,7 +982,7 @@ export function MessageView() {
                     disabled={isAnalyzing}
                     className="px-3 py-1 text-xs rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-semibold shadow-sm hover:from-sky-600 hover:to-indigo-600 disabled:opacity-50 shrink-0"
                   >
-                    {isAnalyzing ? '분석 중...' : 'AI 분석 실행'}
+                    {!isAnalyzing ? 'AI 분석 실행' : analyzingSourceId === selectedSourceId ? '분석 중...' : '다른 메일 분석 중...'}
                   </button>
                 </div>
 
@@ -970,7 +1011,6 @@ export function MessageView() {
                         onReject={() => handleRejectAnalysis(analysis.analysisId)}
                         onDeleteSource={() => handleDeleteSource(selectedSourceId)}
                         isDeletingSource={isDeletingSource}
-                        isDev={isDev}
                       />
                     ))}
                   </div>
@@ -985,7 +1025,12 @@ export function MessageView() {
   );
 }
 
-function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegister, onSave, onReject, onDeleteSource, isDeletingSource, isDev }) {
+// 분석 번호만 쓰면 다른 계정이나 새 DB의 같은 번호 메일에 예전 초안이 붙는다.
+function replyDraftKey(analysis) {
+  return `salesmap:replyDraft:${analysis.analysisId}:${String(analysis.createdAt).slice(0, 16)}`;
+}
+
+function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegister, onSave, onReject, onDeleteSource, isDeletingSource }) {
   const isClosed = ['APPROVED', 'REJECTED', 'DELETED'].includes(analysis.status);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -1007,7 +1052,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
     // (로컬 상태만 쓰면 다른 메일을 봤다 돌아올 때 초안이 사라져 미리 만들어둘 수 없다)
     try {
       const cached = analysis.analysisId
-        ? localStorage.getItem(`salesmap:replyDraft:${analysis.analysisId}`)
+        ? localStorage.getItem(replyDraftKey(analysis))
         : null;
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -1034,12 +1079,13 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
     }
     try {
       localStorage.setItem(
-        `salesmap:replyDraft:${analysis.analysisId}`,
+        replyDraftKey(analysis),
         JSON.stringify({ subject: draftSubject, body: draftBody })
       );
     } catch (error) {
       console.error('Failed to cache reply draft:', error);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replyDraft, draftSubject, draftBody, analysis.analysisId]);
 
   const handleChange = (field, value) => {
@@ -1069,7 +1115,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
       // 이 콜백은 계속 실행되므로, setState는 무시돼도 localStorage 저장은 남아 나중에 복원된다.
       try {
         localStorage.setItem(
-          `salesmap:replyDraft:${analysis.analysisId}`,
+          replyDraftKey(analysis),
           JSON.stringify({ subject: draft.subject || '', body: draft.body || '' })
         );
       } catch (error) {
@@ -1107,6 +1153,9 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
       setDraftMessage('보낼 본문이 비어 있습니다.');
       return;
     }
+    if (!window.confirm(`이 답장을 고객에게 실제로 보낼까요? 보낸 메일은 되돌릴 수 없습니다.\n\n제목: ${draftSubject}`)) {
+      return;
+    }
     try {
       setIsSending(true);
       setDraftMessage('');
@@ -1118,7 +1167,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
       setDraftMessage(`${result.sentTo} 로 답장을 전송했습니다.`);
       // 전송 완료된 초안은 캐시에서 제거 (다시 열어도 재등장하지 않게)
       try {
-        localStorage.removeItem(`salesmap:replyDraft:${analysis.analysisId}`);
+        localStorage.removeItem(replyDraftKey(analysis));
       } catch (error) {
         console.error('Failed to clear cached reply draft:', error);
       }
@@ -1133,7 +1182,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-3 min-w-0 shadow-sm">
       <div className="flex items-center justify-between mb-3 gap-2">
-        <span className="text-xs text-slate-400">분석 번호 #{analysis.analysisId}</span>
+        <span className="text-xs text-slate-400">메일 분석</span>
         <div className="flex items-center gap-2">
           <span className={`border rounded-full px-2 py-0.5 text-xs ${getBusinessTypeClass(analysis.businessType)}`}>
             {formatBusinessType(analysis.businessType)}
@@ -1198,7 +1247,6 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
           <AnalysisField label="분류 근거" value={analysis.businessReason} />
           <AnalysisField label="처리 유형" value={formatActionType(getDisplayActionType(analysis))} alreadyFormatted />
           <AnalysisField label="판단 근거" value={getDisplayAnalysisValue(analysis, 'actionReason')} />
-          {isDev && <AnalysisField label="대상 일정 ID" value={analysis.targetScheduleId} />}
           <AnalysisField label="대상 일정명" value={getDisplayAnalysisValue(analysis, 'targetScheduleTitle')} />
           <AnalysisField label="분석 엔진" value={formatAnalysisEngine(analysis)} alreadyFormatted />
         </>

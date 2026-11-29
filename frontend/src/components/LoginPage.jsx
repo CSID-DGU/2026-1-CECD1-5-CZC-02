@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wind } from 'lucide-react';
 import { api } from '../api/client';
+import { getApiErrorMessage } from '../api/errors';
+
+const MIN_PASSWORD_LENGTH = 8;
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -22,6 +25,11 @@ export function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
+
+    if (isSignup && formData.password.length < MIN_PASSWORD_LENGTH) {
+      setErrorMessage(`비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상이어야 합니다.`);
+      return;
+    }
 
     if (isSignup && formData.password !== formData.passwordConfirm) {
       setErrorMessage('비밀번호가 일치하지 않습니다.');
@@ -51,7 +59,7 @@ export function LoginPage() {
       localStorage.setItem('accessToken', accessToken);
       navigate('/today');
     } catch (error) {
-      const message = error.response?.data?.message || '요청 처리 중 오류가 발생했습니다.';
+      const message = getApiErrorMessage(error);
       setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
@@ -133,7 +141,7 @@ export function LoginPage() {
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-400 text-sm"
-                    placeholder="비밀번호를 입력하세요"
+                    placeholder={isSignup ? `비밀번호 ${MIN_PASSWORD_LENGTH}자 이상` : '비밀번호를 입력하세요'}
                     autoComplete={isSignup ? 'new-password' : 'current-password'}
                   />
                 </div>

@@ -47,7 +47,7 @@ export function buildMorningBundle(briefing, schedules, today) {
     ...todaySchedules,
     ...taskItems(dueToday, '오늘 기한'),
     ...taskItems(tomorrow, '내일 준비'),
-    ...taskItems(pending, '확인 대기'),
+    ...taskItems(pending, '확인 전'),
   ];
   if (all.length === 0) {
     return null;
@@ -61,7 +61,7 @@ export function buildMorningBundle(briefing, schedules, today) {
     ['오늘 일정', todaySchedules.length],
     ['오늘 기한', dueToday.length],
     ['내일 준비', tomorrow.length],
-    ['확인 대기', pending.length],
+    ['확인 전 할 일', pending.length],
   ].filter(([, count]) => count > 0).map(([label, count]) => `${label} ${count}`);
   return { heading: '아침 묶음 브리핑', label: '오늘 챙길 일', title: counts.join(' · '), items };
 }

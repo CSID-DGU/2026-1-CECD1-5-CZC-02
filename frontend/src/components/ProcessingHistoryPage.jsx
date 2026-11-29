@@ -77,6 +77,14 @@ function formatProcessingStatus(item) {
     return '등록됨';
   }
 
+  if (item.analysis?.status === 'REJECTED') {
+    return '거절됨';
+  }
+
+  if (item.analysis?.businessType === 'NON_BUSINESS') {
+    return '등록 안 함';
+  }
+
   if (item.analysisId) {
     return '승인 대기';
   }
@@ -88,6 +96,8 @@ function getStatusClass(status) {
   const classes = {
     등록됨: 'bg-green-50 text-green-700 border-green-200',
     삭제됨: 'bg-red-50 text-red-700 border-red-200',
+    거절됨: 'bg-slate-100 text-slate-600 border-slate-200',
+    '등록 안 함': 'bg-slate-100 text-slate-500 border-slate-200',
     '승인 대기': 'bg-yellow-50 text-yellow-700 border-yellow-200',
     '분석 전': 'bg-gray-50 text-gray-600 border-gray-200',
   };
@@ -122,7 +132,7 @@ export function ProcessingHistoryPage() {
       .catch((error) => console.error('Failed to load unanswered mails:', error));
 
     try {
-      const sources = await getSources({ size: 30 });
+      const sources = await getSources({ size: 100 });
       // 처리 이력은 "받은 메일의 처리 현황"이다. 내가 보낸 답장(SENT)은 분석 대상이 아니고,
       // 같은 스레드의 분석을 물려받아 받은 메일처럼 보이므로 제외한다.
       const receivedSources = sources.filter((source) => source.direction !== 'SENT');

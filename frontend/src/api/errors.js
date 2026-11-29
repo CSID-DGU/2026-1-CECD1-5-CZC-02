@@ -11,6 +11,17 @@ export function getApiErrorMessage(error) {
   const responseBody = error.response?.data;
   const backendMessage = responseBody?.message;
   const backendData = responseBody?.data;
+  // 검사에 걸린 칸의 안내가 있으면 그것을 보여 준다
+  if (backendMessage === 'Validation failed') {
+    const fields = Object.values(backendData || {}).filter((value) => typeof value === 'string');
+    return fields.length ? fields.join(' ') : '입력한 값을 확인해 주세요.';
+  }
+  if (/^(JSON parse error|For input string|Parse attempt failed)/.test(backendMessage || '')) {
+    return '입력한 값을 확인해 주세요.';
+  }
+  if (/^AI Module/.test(backendMessage || '')) {
+    return 'AI 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  }
   const detail = backendData?.message || backendData?.detail || backendData?.errorCode;
 
   if (backendMessage || detail) {

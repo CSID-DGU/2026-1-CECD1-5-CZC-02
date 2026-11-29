@@ -251,6 +251,26 @@ export function MeetingNoteReviewPage() {
     return saved;
   };
 
+  // 메뉴로 나가도 고친 값이 사라지지 않게 "나중에"처럼 저장한다. 빈 항목이 있으면 저장하지 않는다.
+  const pendingSave = useRef(null);
+  useEffect(() => {
+    pendingSave.current = isDirty && !readOnly && !hasEmptyText(fields, perPerson)
+      ? { noteId, payload: isLight ? { perPerson } : { fields: Object.fromEntries(changedFieldKeys.map((key) => [key, fields[key]])) } }
+      : null;
+  });
+  useEffect(() => () => {
+    const pending = pendingSave.current;
+    if (pending) {
+      updateMeetingNote(pending.noteId, pending.payload).catch(() => {});
+    }
+  }, [noteId]);
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
   const runAction = async (action) => {
     setIsSaving(true);
     setActionMessage('');

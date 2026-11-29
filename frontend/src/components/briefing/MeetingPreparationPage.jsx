@@ -75,7 +75,7 @@ export function MeetingPreparationPage() {
   const names = data.counterparts.map((person) => [person.name, person.title].filter(Boolean).join(' ')).join(', ');
   const company = [...new Set(data.counterparts.map((person) => person.company).filter(Boolean))].join(', ');
   const when = data.meetingAt ? `${shortDate(data.meetingAt.slice(0, 10))} ${data.meetingAt.slice(11, 16)}`
-    : data.dueDate ? `${shortDate(data.dueDate)} · 시각 미정` : '날짜 미정';
+    : data.dueDate ? `${shortDate(data.dueDate)} · 시간 등록 전` : '날짜 미정';
 
   return (
     <div className="h-full overflow-y-auto p-6 text-left">

@@ -175,6 +175,16 @@ export function TodayPage() {
           </p>
         )}
 
+        {data.tasks?.length === 0 && data.notes?.length === 0 && data.schedules?.length === 0 && (
+          <section className={`${CARD} flex flex-wrap items-center justify-between gap-3`} aria-label="시작하기">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">처음이시네요</h2>
+              <p className="mt-1 text-sm text-slate-600">미팅 메모를 남기면 AI가 회의록과 할 일을 정리하고, 확인한 것만 여기에 모여요.</p>
+            </div>
+            <button type="button" onClick={() => navigate('/meeting-notes')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">첫 미팅 기록하기</button>
+          </section>
+        )}
+
         <section className={CARD} aria-label="아침 브리핑">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-baseline gap-x-2">
@@ -221,7 +231,7 @@ export function TodayPage() {
               <ul className="space-y-3">
                 {meetings.items.map((task) => (
                   <li key={task.taskId}>
-                    <p className="text-xs font-semibold text-violet-700">{shortDate(task.dueDate)}{task.meetingAt ? ` ${task.meetingAt.slice(11, 16)}` : ' · 시각 미정'}</p>
+                    <p className="text-xs font-semibold text-violet-700">{shortDate(task.dueDate)}{task.meetingAt ? ` ${task.meetingAt.slice(11, 16)}` : ' · 시간 등록 전'}</p>
                     <p className="mt-0.5 break-words text-sm font-semibold text-slate-800">{task.counterpartName ? `${task.counterpartName} · ` : ''}{task.content}</p>
                     <button type="button" onClick={() => navigate(`/briefing/preparation/${task.taskId}`)}
                       className="mt-2 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">준비 브리핑 열기</button>

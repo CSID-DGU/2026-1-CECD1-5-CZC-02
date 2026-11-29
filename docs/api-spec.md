@@ -884,7 +884,7 @@ Response data: `enabled`, `demoAccountEmail`, `anchorDate`, `deliveredStage`, `l
 
 ### POST /api/users · GET /api/users/{id}
 
-1학기 초기 사용자 생성·조회 API (회원가입은 `/api/auth/signup` 사용). Authorization: 필요
+1학기 초기 사용자 생성·조회 API (회원가입은 `/api/auth/signup` 사용). Authorization: 필요. 조회는 본인만 되고(다른 사람은 403), 비밀번호는 8자 이상이어야 한다.
 
 ## Tasks (할 일, C)
 

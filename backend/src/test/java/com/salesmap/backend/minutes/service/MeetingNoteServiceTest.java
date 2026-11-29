@@ -140,6 +140,24 @@ class MeetingNoteServiceTest {
     }
 
     @Test
+    void 할_일을_만드는_동안은_목록에_없고_확정할_수_없다() {
+        MeetingNoteService service = service(mockAiClient());
+        when(meetingNoteRepository.findByUserId(USER_ID)).thenAnswer(invocation -> List.of(savedNote.get()));
+        when(taskDraftClient.draftTasks(any(), anyLong())).thenAnswer(invocation -> {
+            assertThat(service.getMeetingNotes(null, USER_ID)).isEmpty();
+            assertThatThrownBy(() -> service.confirmMeetingNote("mn_7", USER_ID))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("할 일을 만드는 중");
+            return List.of();
+        });
+
+        service.createDraft(fullRequest(List.of()), USER_ID);
+
+        verify(taskDraftClient, never()).confirmTasks(any(), anyLong());
+        assertThat(service.getMeetingNotes(null, USER_ID)).hasSize(1);
+    }
+
+    @Test
     void AI_모듈_호출이_실패하면_빈_회의록을_만들고_원본은_남긴다() {
         AiClient failingAiClient = mock(AiClient.class);
         when(failingAiClient.generateMinutes(any())).thenThrow(new AiClientException("AI Module 호출에 실패했습니다."));

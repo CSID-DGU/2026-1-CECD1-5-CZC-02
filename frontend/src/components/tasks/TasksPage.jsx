@@ -23,6 +23,7 @@ export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
   const [notesError, setNotesError] = useState('');
   const [content, setContent] = useState('');
   const [evidence, setEvidence] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const [selectedEvidence, setSelectedEvidence] = useState('');
   const [slots, setSlots] = useState({});
   // 일정 시각은 덧붙이는 정보라 못 불러와도 보드를 막지 않는다
@@ -55,9 +56,9 @@ export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
     async function loadPeople() {
       const all = [];
       for (let page = 0; ; page += 1) {
-        const batch = await peopleApi.list('', page, controller.signal);
+        const batch = await peopleApi.list('', page, controller.signal, 100);
         all.push(...batch);
-        if (batch.length < 20) break;
+        if (batch.length < 100) break;
       }
       if (active) setPeople(all);
     }
@@ -76,18 +77,18 @@ export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
     setMessage('수정 기록과 함께 저장했어요.');
   }
   return <main className="task-workspace p-6 text-left text-slate-800">
-    <header className="mb-6 flex items-center justify-between"><div><h1 className="text-2xl font-bold">할 일</h1><p className="mt-1 text-sm text-slate-500">약속을 확인하고, 다음 행동을 준비하세요.</p></div><button type="button" disabled={busy} onClick={() => run(async () => {})} className="rounded-lg border bg-white px-4 py-2">새로고침</button></header>
+    <header className="mb-6 flex items-center justify-between"><div><h1 className="text-2xl font-bold">할 일</h1><p className="mt-1 text-sm text-slate-500">약속을 확인하고, 다음 행동을 준비하세요.</p></div><button type="button" disabled={busy} onClick={() => run(async () => {})} className="rounded-lg border bg-white px-3 py-2 text-sm">새로고침</button></header>
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
     {message && <p role="status" className="mb-4 rounded-xl bg-blue-50 p-3 text-blue-700">{message}</p>}
     <details className="mb-5 rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">할 일 가져오기 / 직접 추가</summary>
       <form onSubmit={e => { e.preventDefault(); run(() => importTasks(noteId)); }} className="mt-4 flex flex-wrap gap-2"><label>회의록 <select aria-label="회의록 선택" required value={noteId} onChange={e => setNoteId(e.target.value)} className="rounded-lg border p-2"><option value="">회의록을 선택하세요</option>{notes.map(note => <option key={note.noteId} value={note.noteId}>{noteTitle(note)} · {formatMeetingDateTime(note.occurredAt)}</option>)}</select></label><button disabled={busy} className="rounded-lg bg-blue-600 px-3 text-white">회의록에서 가져오기</button></form>
       {notesError && <p className="mt-2 text-sm text-amber-700">회의록 목록을 불러오지 못했어요. {notesError}</p>}
       <form onSubmit={e => { e.preventDefault(); run(async () => {
-        await createTask({ taskId: 't_manual', noteId: null, content, evidence, dueDate: null, dueDateIsDefault: false,
+        await createTask({ taskId: 't_manual', noteId: null, content, evidence, dueDate: dueDate || null, dueDateIsDefault: false,
           assignee: actorId, counterpartPersonId: null, commitmentKind: 'EXPLICIT', taskType: 'NONE',
           taskTypeConfidence: 1, taskTypeSource: 'HUMAN', status: 'DRAFT' });
-        setContent(''); setEvidence('');
-      }); }} className="mt-4 flex flex-col gap-2"><label>할 일 내용<input aria-label="새 할 일 내용" required value={content} onChange={e => setContent(e.target.value)} className="ml-2 rounded-lg border p-2" /></label><label>원문 근거<input aria-label="새 할 일 근거" required value={evidence} onChange={e => setEvidence(e.target.value)} className="ml-2 rounded-lg border p-2" /></label><button disabled={busy} className="w-fit rounded-lg border px-3 py-2">확인 전으로 추가</button></form>
+        setContent(''); setEvidence(''); setDueDate('');
+      }); }} className="mt-4 flex flex-col gap-2"><label>할 일 내용<input aria-label="새 할 일 내용" required value={content} onChange={e => setContent(e.target.value)} className="ml-2 rounded-lg border p-2" /></label><label>원문 근거<input aria-label="새 할 일 근거" required value={evidence} onChange={e => setEvidence(e.target.value)} className="ml-2 rounded-lg border p-2" /></label><label>기한 (모르면 비워 두기)<input aria-label="새 할 일 기한" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="ml-2 rounded-lg border p-2" /></label><button disabled={busy} className="w-fit rounded-lg border px-3 py-2">확인 전으로 추가</button></form>
     </details>
     <TaskStatusSuggestions refreshKey={tasks.map(task => `${task.taskId}:${task.status}:${task.counterpartPersonId}`).join('|')} onDecided={reload} />
     <TaskBoard tasks={tasks} currentUserId={actorId} onSave={save} onSelectEvidence={setSelectedEvidence} people={people} slots={slots} onRegistered={loadSlots} />

@@ -2,8 +2,8 @@ import { api } from '../../api/client.js';
 
 export function createPeopleApi(transport) {
   return {
-    async list(q, page = 0, signal) {
-      return (await transport.get('/api/persons', { params: { q, page, size: 20 }, signal })).data.data;
+    async list(q, page = 0, signal, size = 20) {
+      return (await transport.get('/api/persons', { params: { q, page, size }, signal })).data.data;
     },
     async person(id, signal) {
       return (await transport.get(`/api/persons/${encodeURIComponent(id)}`, { signal })).data.data;

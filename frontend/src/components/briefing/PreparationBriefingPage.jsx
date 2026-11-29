@@ -20,7 +20,7 @@ function MeetingItem({ task, today }) {
     <li>
       <Link to={`/briefing/preparation/${task.taskId}`} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-violet-700">{shortDate(task.dueDate)}{task.meetingAt ? ` ${task.meetingAt.slice(11, 16)}` : ' · 시각 미정'}</p>
+          <p className="text-xs font-semibold text-violet-700">{shortDate(task.dueDate)}{task.meetingAt ? ` ${task.meetingAt.slice(11, 16)}` : ' · 시간 등록 전'}</p>
           <p className="mt-0.5 break-words text-base font-bold text-slate-800">{task.content}</p>
           <p className="mt-0.5 text-xs text-slate-500">{task.counterpartName || '상대방 미정 · 확인 필요'}</p>
         </div>

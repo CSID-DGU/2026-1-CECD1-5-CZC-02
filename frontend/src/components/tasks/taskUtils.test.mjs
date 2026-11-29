@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterTasks, kstToday, editedDocument, NEXT_STATUSES } from './taskUtils.js';
+import { sortForColumn, filterTasks, kstToday, editedDocument, NEXT_STATUSES } from './taskUtils.js';
 
 const tasks = [
   { taskId: 't_1', assignee: 'user_demo', counterpartPersonId: 'p_demo', taskType: 'NONE', dueDate: '2026-10-19', status: 'CONFIRMED' },
@@ -48,4 +48,9 @@ test('next meeting ignores drafts, past dates, and non-meeting work', async () =
   assert.equal(nextMeetingTask(tasks, '2026-11-29').taskId, 't_3');
   assert.equal(nextMeetingTask([], '2026-11-29'), null);
   assert.deepEqual(sortForPerson(tasks).map(item => item.taskId), ['t_2', 't_4', 't_3', 't_1']);
+});
+test('열린 할 일은 기한이 이른 순서, 기한 미정은 뒤에 온다', () => {
+  const items = [{ taskId: 'a', dueDate: null }, { taskId: 'b', dueDate: '2026-12-05' }, { taskId: 'c', dueDate: '2026-12-01' }];
+  assert.deepEqual(sortForColumn(items, 'CONFIRMED').map(t => t.taskId), ['c', 'b', 'a']);
+  assert.deepEqual(sortForColumn(items, 'DONE').map(t => t.taskId), ['a', 'b', 'c']);
 });

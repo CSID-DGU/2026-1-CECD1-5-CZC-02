@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../api/errors.js';
 const titles = new Set(['사원','주임','대리','과장','차장','부장','팀장','실장','이사','상무','전무','대표']);
 const isTitle = token => token === '님' || titles.has(token) || (token.endsWith('님') && titles.has(token.slice(0,-1)));
 
@@ -42,7 +43,7 @@ export function registrationBody(form) {
 
 export function identityError(error) {
   if (error.response?.status === 409) return '다른 화면에서 변경됐거나 이미 선택했어요. 다시 불러와 확인해 주세요.';
-  return error.response?.data?.message || error.message || '저장하지 못했어요. 입력을 유지했으니 다시 확인해 주세요.';
+  return getApiErrorMessage(error);
 }
 
 // 기존 RULE 응답의 반복 안내도 후보별 근거와 분리해 참석자마다 한 번만 보여 준다.
