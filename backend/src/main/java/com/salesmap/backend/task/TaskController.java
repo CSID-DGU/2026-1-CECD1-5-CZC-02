@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -36,6 +37,14 @@ public class TaskController {
     public ApiResponse<List<TaskDocument>> draft(@PathVariable String noteId, @AuthenticationPrincipal CustomUserPrincipal user) {
         return ApiResponse.success(drafts.draft(noteId, user.getUserId()));
     }
+    @PostMapping("/from-note/{noteId}/items")
+    public ApiResponse<List<TaskDocument>> draftItems(@PathVariable String noteId, @RequestBody DraftItemsRequest body,
+            @AuthenticationPrincipal CustomUserPrincipal user) {
+        if (body.evidences() == null || body.evidences().isEmpty()) throw new IllegalArgumentException("할 일로 만들 항목의 근거가 필요합니다.");
+        return ApiResponse.success(drafts.draftItems(noteId, Set.copyOf(body.evidences()), user.getUserId()));
+    }
+    public record DraftItemsRequest(List<String> evidences) { }
+
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<TaskDocument>> update(@PathVariable String id, @RequestBody JsonNode body,
             @RequestHeader("If-Match") String etag, @AuthenticationPrincipal CustomUserPrincipal user) {

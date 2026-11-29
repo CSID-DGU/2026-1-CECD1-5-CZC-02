@@ -68,6 +68,15 @@ class TaskControllerTest {
         when(drafts.draft("mn_1", 7L)).thenThrow(new org.springframework.web.client.RestClientException("접속 실패"));
         mvc.perform(post("/api/tasks/from-note/mn_1")).andExpect(status().isBadGateway());
     }
+    @Test void draftItemsPassesEvidencesWithOwnerAndRejectsEmpty() throws Exception {
+        when(drafts.draftItems("mn_1", java.util.Set.of("계약서를 보내기로 함"), 7L)).thenReturn(List.of(doc));
+        mvc.perform(post("/api/tasks/from-note/mn_1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"evidences\":[\"계약서를 보내기로 함\"]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].taskId").value("t_1"));
+        mvc.perform(post("/api/tasks/from-note/mn_1/items").contentType(MediaType.APPLICATION_JSON).content("{\"evidences\":[]}"))
+                .andExpect(status().isBadRequest());
+        verify(drafts, times(1)).draftItems(anyString(), any(), anyLong());
+    }
     @Test void draftAndListUseAuthenticatedOwner() throws Exception {
         when(drafts.draft("mn_1", 7L)).thenReturn(List.of(doc));
         when(tasks.list(7L)).thenReturn(List.of(doc));
