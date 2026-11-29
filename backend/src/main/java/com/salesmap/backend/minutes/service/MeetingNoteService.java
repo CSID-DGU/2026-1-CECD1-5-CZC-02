@@ -34,7 +34,6 @@ import com.salesmap.backend.user.entity.User;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -93,7 +92,6 @@ public class MeetingNoteService {
             IdentityDecisionReader identityDecisionReader,
             TaskDraftClient taskDraftClient,
             RevisionClient revisionClient,
-            ApplicationEventPublisher eventPublisher,
             ObjectMapper objectMapper
     ) {
         this.meetingNoteRepository = meetingNoteRepository;

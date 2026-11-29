@@ -24,7 +24,6 @@ import com.salesmap.backend.user.entity.UserStatus;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -91,7 +90,6 @@ class MeetingNoteArchiveTest {
                 (sourceId, userId) -> Map.of(),
                 taskDraftClient,
                 revisionClient,
-                mock(ApplicationEventPublisher.class),
                 objectMapper
         );
         service.createDraft(new MeetingNoteCreateRequest(

@@ -13,7 +13,6 @@ import com.salesmap.backend.user.entity.User;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -56,7 +55,6 @@ class MeetingNoteReviewTimeTest {
                 mock(IdentityDecisionReader.class),
                 mock(TaskDraftClient.class),
                 revisions,
-                mock(ApplicationEventPublisher.class),
                 new ObjectMapper()
         );
     }

@@ -16,7 +16,15 @@ public record MorningBriefingResponse(
             String content,
             String dueDate,
             String evidence,
-            List<String> preparationItems
+            List<String> preparationItems,
+            String noteId,
+            String counterpartPersonId,
+            // 인물 대장의 이름. 연결되지 않았거나 찾을 수 없으면 null
+            String counterpartName,
+            // 캘린더에 등록한 시각. 등록하지 않았으면 null
+            String meetingAt,
+            // 지난 기록을 모아 볼 미팅성 할 일인지 (미팅·방문·만료 면담)
+            boolean meeting
     ) {
     }
 }

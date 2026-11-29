@@ -27,7 +27,8 @@ class BriefingCalendarFlowTest {
     private final UserRepository users = mock(UserRepository.class);
     private final GoogleCalendarEventService calendar = mock(GoogleCalendarEventService.class);
     private final ObjectMapper mapper = new ObjectMapper();
-    private final BriefingService briefings = new BriefingService(tasks, mapper);
+    private final BriefingService briefings = new BriefingService(new com.salesmap.backend.task.TaskService(tasks, mock(com.salesmap.backend.task.TaskRevisionRepository.class), mapper),
+            mock(com.salesmap.backend.person.PersonService.class), mock(TaskScheduleLookup.class), new PreparationRules());
     private final CalendarSchedulePersistenceService persistence =
             new CalendarSchedulePersistenceService(tasks, schedules, users, mapper);
     private final CalendarRegistrationService registrations = new CalendarRegistrationService(

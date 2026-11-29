@@ -1,15 +1,18 @@
 package com.salesmap.backend.briefing.controller;
 
+import com.salesmap.backend.briefing.dto.MeetingPreparationResponse;
 import com.salesmap.backend.briefing.dto.MorningBriefingResponse;
 import com.salesmap.backend.briefing.dto.TaskScheduleRegistrationRequest;
 import com.salesmap.backend.briefing.dto.TodayBriefingResponse;
 import com.salesmap.backend.briefing.service.BriefingService;
 import com.salesmap.backend.briefing.service.CalendarRegistrationService;
+import com.salesmap.backend.briefing.service.MeetingPreparationService;
 import com.salesmap.backend.global.response.ApiResponse;
 import com.salesmap.backend.global.security.CustomUserPrincipal;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,9 +28,12 @@ import java.time.ZoneId;
 public class BriefingController {
     private final BriefingService briefings;
     private final CalendarRegistrationService calendarRegistration;
+    private final MeetingPreparationService meetingPreparation;
 
-    public BriefingController(BriefingService briefings, CalendarRegistrationService calendarRegistration) {
+    public BriefingController(BriefingService briefings, CalendarRegistrationService calendarRegistration,
+                              MeetingPreparationService meetingPreparation) {
         this.briefings = briefings;
+        this.meetingPreparation = meetingPreparation;
         this.calendarRegistration = calendarRegistration;
     }
 
@@ -45,6 +51,13 @@ public class BriefingController {
             @AuthenticationPrincipal CustomUserPrincipal principal) {
         LocalDate briefingDate = date == null ? LocalDate.now(ZoneId.of("Asia/Seoul")) : date;
         return ApiResponse.success(briefings.preparation(principal.getUserId(), briefingDate));
+    }
+
+    /** S-01 한 건: 지난 요지·남은 약속·물어볼 것 (모든 문장에 출처). */
+    @GetMapping("/preparation/{taskId}")
+    public ApiResponse<MeetingPreparationResponse> meetingPreparation(
+            @PathVariable String taskId, @AuthenticationPrincipal CustomUserPrincipal principal) {
+        return ApiResponse.success(meetingPreparation.prepare(taskId, principal.getUserId()));
     }
 
     @GetMapping("/today")

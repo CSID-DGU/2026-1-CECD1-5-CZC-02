@@ -30,7 +30,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -66,7 +65,6 @@ class MeetingNoteServiceTest {
     private final SourceRepository sourceRepository = mock(SourceRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final RevisionClient revisionClient = mock(RevisionClient.class);
-    private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     // C 할 일은 C 패키지 테스트가 따로 검사한다. 여기서는 B가 부르는 순서·결과 전달만 본다
     private final TaskDraftClient taskDraftClient = mock(TaskDraftClient.class);
     // A가 저장한 사람 선택 (resolutionId → personId). 테스트마다 채운다
@@ -246,7 +244,6 @@ class MeetingNoteServiceTest {
         assertThat(accepted).allSatisfy(revision -> assertThat(revision.finalValue()).isEqualTo(revision.proposedValue()));
 
         verify(taskDraftClient).confirmTasks(any(), eq(USER_ID));
-        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
@@ -436,7 +433,6 @@ class MeetingNoteServiceTest {
                 (sourceId, userId) -> identityDecisions,
                 taskDraftClient,
                 revisionClient,
-                eventPublisher,
                 objectMapper
         );
     }

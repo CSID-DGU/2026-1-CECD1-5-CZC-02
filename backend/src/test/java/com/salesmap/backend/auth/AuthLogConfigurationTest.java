@@ -32,6 +32,14 @@ class AuthLogConfigurationTest {
             var web = context.getLogger("org.springframework.web.servlet.DispatcherServlet");
             assertThat(filter.decide(null, web, ch.qos.logback.classic.Level.TRACE, "fake", null, null))
                     .isEqualTo(ch.qos.logback.core.spi.FilterReply.DENY);
+            request.setRequestURI("/context/api/%61uth/login");
+            assertThat(filter.decide(null, web, ch.qos.logback.classic.Level.TRACE, "fake", null, null))
+                    .isEqualTo(ch.qos.logback.core.spi.FilterReply.DENY);
+            var sql = context.getLogger("org.hibernate.engine.jdbc.spi.SqlExceptionHelper");
+            assertThat(filter.decide(null, sql, ch.qos.logback.classic.Level.ERROR, "fake", null, null))
+                    .isEqualTo(ch.qos.logback.core.spi.FilterReply.DENY);
+            assertThat(filter.decide(null, sql, ch.qos.logback.classic.Level.WARN, "fake", null, null))
+                    .isEqualTo(ch.qos.logback.core.spi.FilterReply.NEUTRAL);
             request.setRequestURI("/context/api/persons");
             assertThat(filter.decide(null, web, ch.qos.logback.classic.Level.TRACE, "fake", null, null))
                     .isEqualTo(ch.qos.logback.core.spi.FilterReply.NEUTRAL);

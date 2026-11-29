@@ -27,7 +27,6 @@ import com.salesmap.backend.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -243,7 +242,6 @@ class MeetingNoteFromMailTest {
                 (sourceId, userId) -> Map.of(),
                 taskDraftClient,
                 mock(RevisionClient.class),
-                mock(ApplicationEventPublisher.class),
                 objectMapper
         );
     }

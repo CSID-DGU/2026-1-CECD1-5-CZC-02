@@ -20,7 +20,6 @@ import com.salesmap.backend.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -45,7 +44,6 @@ class PersonMeetingIdentityFlowTest {
     final AiClient minutes = mock(AiClient.class);
     final RevisionClient revisions = mock(RevisionClient.class);
     final TaskDraftClient tasks = mock(TaskDraftClient.class);
-    final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     final IdentityResolutionRepository rows=mock(IdentityResolutionRepository.class);
     PersonIdentityService identities;
     MockRestServiceServer server;
@@ -73,7 +71,7 @@ class PersonMeetingIdentityFlowTest {
         RestClient.Builder builder=RestClient.builder().baseUrl("http://identity.test");
         server=MockRestServiceServer.bindTo(builder).build();
         var identity=new PersonIdentityResolutionClient(people,identities,mapper,builder.build());
-        flow=new MeetingNoteService(notes,sources,users,minutes,identity,(sourceId,userId) -> Map.of(),tasks,revisions,events,mapper);
+        flow=new MeetingNoteService(notes,sources,users,minutes,identity,(sourceId,userId) -> Map.of(),tasks,revisions,mapper);
         // B의 기존 실패 처리도 실제로 통과시켜 회의록 내용 없이 연결 정보가 보존되는지 검사한다.
         when(minutes.generateMinutes(any())).thenThrow(new AiClientException("테스트용 회의록 엔진 실패"));
         when(tasks.draftTasks(any(),anyLong())).thenReturn(List.of());
@@ -104,7 +102,7 @@ class PersonMeetingIdentityFlowTest {
         verify(minutes).generateMinutes(passed.capture());
         assertThat(passed.getValue().identityResolutions()).isEqualTo(draft.identityResolutions());
         verify(people).forResolution(7L);
-        verifyNoInteractions(revisions,events); // 초안 작성이 사람 선택·확정이나 외부 등록을 하지 않는다.
+        verifyNoInteractions(revisions); // 초안 작성이 사람 선택·확정이나 외부 등록을 하지 않는다.
         server.verify();
     }
 
@@ -133,7 +131,7 @@ class PersonMeetingIdentityFlowTest {
         assertThat(draft.note().meetingNote().participants().get(0).resolutionId()).isNull();
         assertThat(draft.note().meetingNote().status()).isEqualTo("DRAFT");
         verify(notes).save(any());
-        verifyNoInteractions(revisions,events);
+        verifyNoInteractions(revisions);
         server.verify();
     }
 }

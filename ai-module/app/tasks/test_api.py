@@ -28,7 +28,7 @@ def test_extract_endpoint_rejects_bad_note():
 def test_endpoint_uses_llm_only_after_rule_none(monkeypatch):
     from unittest.mock import Mock
     suggestion = Mock(return_value="MEETING_PREP")
-    monkeypatch.setattr("app.tasks.api.suggest_task_type", suggestion)
+    monkeypatch.setattr("app.tasks.api.request_suggester", lambda: suggestion)
     note = json.loads((CONTRACTS / "examples/meeting_note.example.json").read_text(encoding="utf-8"))
     note["fields"]["nextContact"] = [{"text": "가상 대상과 일정 조율", "evidence": "가상 대상과 일정 조율"}]
     response = TestClient(app).post("/tasks/extract?assignee=user_demo", json=note)

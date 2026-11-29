@@ -9,6 +9,7 @@ public record RevisionMetricsResponse(
         List<FieldMetric> fields
 ) {
     public record FieldMetric(
+            String screen,
             String fieldName,
             long decisionCount,
             long editedCount,

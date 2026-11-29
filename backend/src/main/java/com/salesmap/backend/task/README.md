@@ -64,6 +64,7 @@ MySQL 없이 저장소 mock으로 권한, 상태, 중복, 충돌, audit 실패, 
 
 ## 수정 기록 전달
 
-TaskRevisionDispatcher는 10초마다 최대 100건을 잠그고 D RevisionService에 전달한다.
-공식 저장과 큐 삭제는 같은 트랜잭션이며 실패 시 롤백하여 재전달 중복을 막는다.
+TaskRevisionDispatcher는 10초마다 쌓인 행을 순서대로 D RevisionService에 전달한다.
+공식 저장과 큐 삭제는 행마다 같은 트랜잭션이며 실패 시 그 행만 롤백하여 재전달 중복을 막는다.
+실패한 행은 큐에 남아 다음 번에 다시 시도하고, 뒤의 행은 계속 전달한다.
 pending API에는 미전달 행만 남는다. D 서비스는 actorId를 소유자로, decidedAt을 수신 시각으로 저장한다.

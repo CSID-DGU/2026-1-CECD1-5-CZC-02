@@ -41,4 +41,15 @@ Google Calendar is enabled, the existing calendar service receives the event.
 GET /api/briefings/morning?date=2026-10-20
 ```
 
+## `GET /api/briefings/preparation/{taskId}` (S-01 미팅 준비)
+
+미팅 할 일 하나에 대해 같은 상대의 확정 회의록과 할 일에서 **지난 미팅 요지 · 아직 안 지킨 약속 · 이번에 물어볼 것**을 모은다.
+LLM을 쓰지 않고 회의록 문항을 그대로 돌려주며, 문장마다 출처(회의록 ID·시각·원문)를 붙인다. 기록이 없으면 빈 목록이다.
+
+- 상대: 할 일의 `counterpartPersonId`. 없으면 그 할 일이 나온 확정 회의록의 연결된 참석자. 병합한 인물의 기록도 같이 본다.
+- 요지: 가장 최근 확정 회의록 한 건의 논의·요청·우려 (LIGHT는 그 사람의 칸만).
+- 약속: 회의록 약속과 할 일을 원문 근거로 잇는다. 완료·취소는 빼고, 이어진 할 일이 없으면 `UNKNOWN`.
+- 물어볼 것: 회신을 기다리는 고객 약속, 최근 우려, 최근 회의록의 빈 문항.
+- 시각: 캘린더에 등록한 할 일만 안다. 등록하지 않았으면 `null`.
+
 이 API는 조회와 브리핑 데이터 생성만 수행하며 메일·메시지를 발송하지 않는다. 준비 항목은 task의 `prerequisites`를 우선 사용하고, 없을 때 taskType별 기본 안내를 제공한다.

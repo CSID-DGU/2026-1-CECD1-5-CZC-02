@@ -14,4 +14,8 @@ public record UserCreateRequest(
         @NotBlank(message = "비밀번호는 필수입니다.")
         String password
 ) {
+    @Override
+    public String toString() {
+        return "UserCreateRequest[credentials=REDACTED]";
+    }
 }

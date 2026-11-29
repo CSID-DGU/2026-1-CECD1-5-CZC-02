@@ -61,13 +61,15 @@ public class RevisionService {
                 .toList();
 
         Map<String, Set<String>> actionsByTarget = new LinkedHashMap<>();
-        Map<String, FieldCounts> countsByField = new LinkedHashMap<>();
+        // 화면이 다르면 같은 이름의 칸(status 등)도 따로 센다
+        Map<FieldKey, FieldCounts> countsByField = new LinkedHashMap<>();
         for (AnalysisRevision revision : decisions) {
             String targetKey = revision.getTargetType() + ":" + revision.getTargetId();
             actionsByTarget.computeIfAbsent(targetKey, ignored -> new LinkedHashSet<>())
                     .add(revision.getAction());
 
-            FieldCounts counts = countsByField.computeIfAbsent(revision.getFieldName(), ignored -> new FieldCounts());
+            FieldCounts counts = countsByField.computeIfAbsent(
+                    new FieldKey(revision.getScreen(), revision.getFieldName()), ignored -> new FieldCounts());
             counts.decisions++;
             if ("EDITED".equals(revision.getAction())) counts.edited++;
         }
@@ -78,7 +80,8 @@ public class RevisionService {
         double withoutEditRate = rate(withoutEdit, actionsByTarget.size());
         List<RevisionMetricsResponse.FieldMetric> fields = countsByField.entrySet().stream()
                 .map(entry -> new RevisionMetricsResponse.FieldMetric(
-                        entry.getKey(), entry.getValue().decisions, entry.getValue().edited,
+                        entry.getKey().screen(), entry.getKey().fieldName(),
+                        entry.getValue().decisions, entry.getValue().edited,
                         rate(entry.getValue().edited, entry.getValue().decisions)))
                 .toList();
 
@@ -91,6 +94,9 @@ public class RevisionService {
 
     private double rate(long numerator, long denominator) {
         return denominator == 0 ? 0.0 : (double) numerator / denominator;
+    }
+
+    private record FieldKey(String screen, String fieldName) {
     }
 
     private static final class FieldCounts {

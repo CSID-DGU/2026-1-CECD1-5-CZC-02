@@ -2,8 +2,14 @@ package com.salesmap.backend.briefing.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.salesmap.backend.person.PersonDocument;
+import com.salesmap.backend.person.PersonService;
 import com.salesmap.backend.task.TaskEntry;
 import com.salesmap.backend.task.TaskRepository;
+import com.salesmap.backend.task.TaskRevisionRepository;
+import com.salesmap.backend.task.TaskService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -14,13 +20,52 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class BriefingServiceTest {
     private final TaskRepository repository = mock(TaskRepository.class);
     private final ObjectMapper mapper = new ObjectMapper();
-    private final BriefingService service = new BriefingService(repository, mapper);
+    private final PersonService people = mock(PersonService.class);
+    private final TaskScheduleLookup schedules = mock(TaskScheduleLookup.class);
+    private final BriefingService service = new BriefingService(
+            new TaskService(repository, mock(TaskRevisionRepository.class), mapper), people, schedules, new PreparationRules());
+
+    /** 실제 PersonService처럼 모르는 인물은 예외를 던진다. */
+    @BeforeEach
+    void unknownPeople() {
+        when(people.get(any(), any())).thenThrow(new java.util.NoSuchElementException("없음"));
+    }
+
+    @Test
+    void addsCounterpartNameAndMeetingTimeAndKeepsUnknownNull() throws Exception {
+        ObjectNode known = sample().deepCopy();
+        known.put("dueDate", "2026-10-20").put("status", "CONFIRMED").put("taskType", "MEETING_PREP").put("counterpartPersonId", "p_1");
+        ObjectNode missing = known.deepCopy();
+        missing.put("counterpartPersonId", "p_404").put("taskType", "NONE");
+        when(repository.findByOwnerIdOrderByIdDesc(7L)).thenReturn(List.of(
+                entry(1L, known.toString()), entry(2L, missing.toString()), entry(3L, "{깨진 저장본")));
+        doReturn(new PersonDocument("p_1", "이가상", List.of(), null, null, null,
+                List.of(), List.of(), List.of(), List.of(), null, true)).when(people).get("p_1", 7L);
+        when(schedules.all(7L)).thenReturn(java.util.Map.of("t_1", "2026-10-20T14:00:00"));
+
+        var items = service.today(7L, LocalDate.of(2026, 10, 20)).dueToday();
+
+        assertThat(items).hasSize(2);
+        assertThat(items.get(0).counterpartName()).isEqualTo("이가상");
+        assertThat(items.get(0).meetingAt()).isEqualTo("2026-10-20T14:00:00");
+        assertThat(items.get(0).meeting()).isTrue();
+        assertThat(items.get(1).counterpartName()).isNull();
+        assertThat(items.get(1).meetingAt()).isNull();
+        assertThat(items.get(1).meeting()).isFalse();
+    }
+
+    private ObjectNode sample() throws Exception {
+        return (ObjectNode) mapper.readTree(Files.readString(
+                Path.of("..", "contracts", "examples", "task.example.json"), StandardCharsets.UTF_8)).get(0);
+    }
 
     @Test
     void bundlesOnlyConfirmedTasksDueTodayOrTomorrow() throws Exception {
