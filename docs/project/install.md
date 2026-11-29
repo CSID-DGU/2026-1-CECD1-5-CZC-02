@@ -101,6 +101,8 @@ AI_ENGINE=ollama
 
 **메모리가 부족하면** `ollama pull qwen2.5:3b`를 받고 `.env`를 이렇게 고친다. 회의록 줄은 값을 비워 둔다.
 
+> **품질 주의 (2026-11-29):** 지금 회의록 지시문은 `gemma4:e4b`에 맞춰져 있다. 회의록을 `qwen2.5:7b`로 돌리면 평가 점수가 0.854 → 0.540으로 떨어진다(3b는 다시 재지 않음). 화면과 흐름을 확인하는 용도로만 쓰고, 시연·시범 운영에서는 `gemma4:e4b`를 쓴다.
+
 ```text
 OLLAMA_MODEL=qwen2.5:3b
 OLLAMA_MODEL_MINUTES=

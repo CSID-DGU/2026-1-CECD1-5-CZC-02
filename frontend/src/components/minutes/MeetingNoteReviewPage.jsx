@@ -10,7 +10,7 @@ import {
 } from '../../api/meetingNotes';
 import { getApiErrorMessage } from '../../api/errors';
 import { getMe } from '../../api/auth';
-import { importTasks, listTasks, loadTask, saveTask } from '../tasks/taskApi';
+import { importTasks, listTasks, saveUnchanged } from '../tasks/taskApi';
 import {
   ARCHIVE_CONFIRM_MESSAGE,
   FIELD_DEFS,
@@ -19,6 +19,7 @@ import {
   findEvidenceRange,
   formatMeetingDateTime,
   reviewPeople,
+  suggestCounterparts,
   sameJson,
   splitSentences,
   unlinkedParticipants,
@@ -113,7 +114,6 @@ export function MeetingNoteReviewPage() {
   const [identityLoaded, setIdentityLoaded] = useState(false);
   const [showLinkWarning, setShowLinkWarning] = useState(false);
   const participantsRef = useRef(null);
-  const taskVersions = useRef(new Map());
 
   const handleIdentityItems = useCallback((items, loaded) => {
     setIdentityItems(items);
@@ -144,13 +144,8 @@ export function MeetingNoteReviewPage() {
     };
   }, [noteId, applyNote]);
 
-  // 이 회의록에서 나온 할 일만, 수정할 때 쓸 버전(ETag)과 함께 불러온다
-  const fetchNoteTasks = useCallback(async () => {
-    const owned = await listTasks();
-    const details = await Promise.all(owned.filter((task) => task.noteId === noteId).map((task) => loadTask(task.taskId)));
-    taskVersions.current = new Map(details.map(({ task, etag }) => [task.taskId, etag]));
-    return details.map(({ task }) => task);
-  }, [noteId]);
+  // 이 회의록에서 나온 할 일만 불러온다
+  const fetchNoteTasks = useCallback(async () => (await listTasks()).filter((task) => task.noteId === noteId), [noteId]);
 
   useEffect(() => {
     let ignore = false;
@@ -193,21 +188,14 @@ export function MeetingNoteReviewPage() {
 
   // C 패널의 onSave: 저장·수정 기록이 끝난 뒤 resolve한다. 거절하면 C 패널이 입력을 유지하고 오류를 보인다
   const saveNoteTask = async (task) => {
-    try {
-      await saveTask(task, taskVersions.current.get(task.taskId));
-    } catch (error) {
-      if (error.response?.status === 409) {
-        throw new Error('다른 화면에서 이 할 일이 바뀌었어요. "할 일 새로고침"을 눌러 최신 내용을 본 뒤 다시 저장해 주세요.', { cause: error });
-      }
-      throw error;
-    }
+    await saveUnchanged(task, tasks.find((item) => item.taskId === task.taskId));
     setTasks(await fetchNoteTasks());
   };
 
-  // 참석자가 한 명으로 정해졌을 때, 상대방이 빈 확인 전 할 일에 그 사람을 채운다. 확정은 여전히 하나씩 한다
-  const fillCounterpart = (personId) => runTaskAction(async () => {
-    for (const task of tasks.filter((item) => item.status === 'DRAFT' && !item.counterpartPersonId)) {
-      await saveTask({ ...task, counterpartPersonId: personId }, taskVersions.current.get(task.taskId));
+  // 상대방이 분명한 확인 전 할 일에 그 사람을 채운다. 확정은 여전히 하나씩 한다
+  const fillCounterparts = (suggestions) => runTaskAction(async () => {
+    for (const { task, personId } of suggestions) {
+      await saveUnchanged({ ...task, counterpartPersonId: personId }, task);
     }
   });
 
@@ -240,8 +228,11 @@ export function MeetingNoteReviewPage() {
   const people = useMemo(() => reviewPeople(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
   const unlinked = useMemo(() => unlinkedParticipants(meetingNote?.participants, identityItems), [meetingNote, identityItems]);
 
-  const emptyCounterparts = (tasks || []).filter((task) => task.status === 'DRAFT' && !task.counterpartPersonId).length;
-  const onlyPerson = people.length === 1 && unlinked.length === 0 ? people[0] : null;
+  const counterpartSuggestions = useMemo(
+    () => suggestCounterparts(meetingNote, identityItems, tasks || []),
+    [meetingNote, identityItems, tasks],
+  );
+  const suggestedNames = [...new Set(counterpartSuggestions.map(({ name }) => name))].join(', ');
 
   // 고친 문항만 보낸다. 서버가 바뀐 값마다 수정 기록(revision)을 남긴다.
   const saveChanges = async () => {
@@ -381,7 +372,7 @@ export function MeetingNoteReviewPage() {
           <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-left text-xs text-amber-800">
             {note.llmProvider === 'mock'
               ? 'AI 모듈을 부르지 않는 mock 모드라 샘플 회의록이에요.'
-              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 직접 채워 주세요. (${note.llmFallbackReason})`}
+              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.`}
           </p>
         )}
 
@@ -478,14 +469,14 @@ export function MeetingNoteReviewPage() {
               </button>
             </div>
             {taskMessage && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{taskMessage}</p>}
-            {onlyPerson && emptyCounterparts > 0 && !readOnly && (
+            {counterpartSuggestions.length > 0 && !readOnly && (
               <button
                 type="button"
-                onClick={() => fillCounterpart(onlyPerson.personId)}
+                onClick={() => fillCounterparts(counterpartSuggestions)}
                 disabled={isLoadingTasks}
                 className="mb-2 w-full rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
               >
-                상대방이 빈 할 일 {emptyCounterparts}건에 {onlyPerson.name} 채우기
+                상대방이 빈 할 일 {counterpartSuggestions.length}건에 {suggestedNames} 채우기
               </button>
             )}
             {tasks === null ? (

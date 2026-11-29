@@ -4,16 +4,11 @@ import { getMeetingNotes } from '../../api/meetingNotes';
 import { noteTitle, formatMeetingDateTime } from '../minutes/meetingNoteUtils';
 import { getMe } from '../../api/auth';
 import { getConfirmedTasks } from '../../api/briefings';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TaskBoard } from './TaskBoard';
 import { TaskStatusSuggestions } from './TaskStatusSuggestions';
-import { createTask, importTasks, listTasks, loadTask, saveTask } from './taskApi';
+import { createTask, importTasks, listTasks, saveUnchanged } from './taskApi';
 import { errorMessage, kstToday } from './taskUtils';
-
-async function fetchDetails() {
-  const items = await listTasks();
-  return Promise.all(items.map(task => loadTask(task.taskId)));
-}
 
 /** 통합 시 로그인 보호 경로 아래 배치한다. 현재 페이지도 JWT API만 사용한다. */
 export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
@@ -30,23 +25,19 @@ export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
   const [evidence, setEvidence] = useState('');
   const [selectedEvidence, setSelectedEvidence] = useState('');
   const [slots, setSlots] = useState({});
-  const versions = useRef(new Map());
   // 일정 시각은 덧붙이는 정보라 못 불러와도 보드를 막지 않는다
   const loadSlots = useCallback(() => getConfirmedTasks(kstToday())
     .then(response => setSlots(Object.fromEntries(response.items.map(item => [item.taskId, item]))))
     .catch(() => setSlots({})), []);
   useEffect(() => { loadSlots(); }, [loadSlots]);
   const reload = useCallback(async () => {
-    const details = await fetchDetails();
-    versions.current = new Map(details.map(({ task, etag }) => [task.taskId, etag]));
-    setTasks(details.map(({ task }) => task));
+    setTasks(await listTasks());
   }, []);
   useEffect(() => {
     let active = true;
-    Promise.all([fetchDetails(), currentUserId ? Promise.resolve(currentUserId) : getMe().then(user => user?.id == null ? null : `user_${user.id}`)]).then(([details, userId]) => {
+    Promise.all([listTasks(), currentUserId ? Promise.resolve(currentUserId) : getMe().then(user => user?.id == null ? null : `user_${user.id}`)]).then(([items, userId]) => {
       if (!active) return;
-      versions.current = new Map(details.map(({ task, etag }) => [task.taskId, etag]));
-      setTasks(details.map(({ task }) => task));
+      setTasks(items);
       setActorId(userId);
     }).catch(e => { if (active) setError(errorMessage(e)); });
     return () => { active = false; };
@@ -80,7 +71,7 @@ export function TasksPage({ currentUserId = null, people: suppliedPeople }) {
     finally { setBusy(false); }
   }
   async function save(task) {
-    await saveTask(task, versions.current.get(task.taskId));
+    await saveUnchanged(task, tasks.find(item => item.taskId === task.taskId));
     await reload();
     setMessage('수정 기록과 함께 저장했어요.');
   }

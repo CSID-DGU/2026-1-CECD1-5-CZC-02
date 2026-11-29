@@ -194,7 +194,9 @@ public class MeetingPreparationService {
 
     private static List<Question> questions(List<MeetingNoteDocument> ordered, List<Promise> promises) {
         List<Question> result = new ArrayList<>();
-        promises.stream().filter(promise -> "CUSTOMER".equals(promise.side()))
+        // 여러 회의록에 같은 문장으로 남은 고객 약속은 한 번만 묻는다 (가장 최근 출처)
+        Set<String> asked = new LinkedHashSet<>();
+        promises.stream().filter(promise -> "CUSTOMER".equals(promise.side()) && asked.add(promise.text()))
                 .forEach(promise -> result.add(new Question("NO_REPLY", promise.text(), promise.source())));
         if (ordered.isEmpty()) return result;
         MeetingNoteDocument latest = ordered.get(0);

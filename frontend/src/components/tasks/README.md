@@ -27,7 +27,8 @@ npx eslint src/components/tasks/*.jsx src/components/tasks/taskUtils.js src/comp
   B가 **저장된** task와 `onSave`를 전달하기 전에는 조회만 가능하며 샘플 fallback은 없다.
 
 `onSave(task)`는 수정 기록까지 영구 저장한 뒤 resolve해야 한다. 거절하면 입력을 유지하고
-오류를 표시한다. TasksPage는 조회 때 받은 ETag를 If-Match로 보내고 충돌 시 자동 덮어쓰지 않는다.
+오류를 표시한다. 저장할 때 `saveUnchanged`가 화면에서 본 내용과 서버의 지금 내용을 비교하고, 같을 때만 그 ETag로 저장한다(다르면 덮어쓰지 않고 알린다).
+카드는 읽기 전용으로 보이고 "수정"을 누르면 편집 칸이 열린다. `board`를 주면 캘린더 등록·미팅 준비 링크가 나온다.
 종류 변경의 HUMAN 메타데이터와 수정 기록은 서버에서 처리한다. 원문 근거는 수정하지 않는다.
 
 계약에 없는 진행 중 상태나 상태 자동 변경 제안은 추가하지 않았다. 필터의 날짜는 KST로 계산한다.

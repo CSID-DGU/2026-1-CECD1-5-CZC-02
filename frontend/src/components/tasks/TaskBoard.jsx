@@ -17,7 +17,7 @@ export function TaskBoard({ tasks, currentUserId, onSave, onSelectEvidence, peop
       <select aria-label="기한 필터" value={filters.due} onChange={e => set('due', e.target.value)} className={control}><option value="">모든 기한</option><option value="today">오늘</option><option value="overdue">기한 지남</option><option value="unknown">기한 미정</option></select>
       <label className="text-sm"><input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} /> 취소 포함</label>
     </div>
-    <div className={`grid gap-4 ${showCancelled ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
+    <div className={`grid gap-4 ${showCancelled ? 'lg:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
       {['DRAFT', 'CONFIRMED', 'DONE', ...(showCancelled ? ['CANCELLED'] : [])].map(status => <div key={status} className="min-w-0 rounded-2xl bg-slate-100 p-3">
         <h2 className="mb-3 flex justify-between font-semibold text-slate-800">{STATUS_LABELS[status]} <span className="text-sm text-slate-500">{visible.filter(t => t.status === status).length}</span></h2>
         <TaskReviewPanel tasks={visible.filter(t => t.status === status)} onSave={onSave} onSelectEvidence={onSelectEvidence} people={people} currentUserId={currentUserId} board slots={slots} onRegistered={onRegistered} />

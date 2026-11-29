@@ -327,6 +327,11 @@ export function DashboardLayout({ children }) {
   const badges = { inbox: draftNoteCount, talents: draftTalentCount };
   const pageTitle = titleOf(location.pathname);
   const currentMenu = activeMenu(location.pathname);
+  // 좁은 화면에서는 메뉴가 가로로 넘친다. 지금 화면의 메뉴가 보이게 옮긴다
+  useEffect(() => {
+    document.querySelector('nav[aria-label="메뉴"] [aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [currentMenu]);
+
   const displayName = currentUser?.name || currentUser?.email || '사용자';
   const avatarText = userInitial(currentUser?.name, currentUser?.email);
   // Salesmap 반영은 Google Calendar 양방향 연동으로 이루어지므로 Gmail·Calendar 연결 여부가 곧 연동 상태다.

@@ -17,13 +17,17 @@ npm run build   # PR 자동 검사에서도 실행
 | 경로 | 화면 (`src/components/`) | 쓰는 API (`src/api/`) |
 | --- | --- | --- |
 | `/login` | `LoginPage` | `client` |
-| `/dashboard` | `Dashboard` — 오늘의 브리핑, 일정, 승인 대기 | `analyses`, `schedules`, `sources` |
+| `/today` (`/dashboard`, `/briefing/today`는 여기로) | `today/TodayPage` — 아침 브리핑, 오늘 할 일, 다음 미팅, 확인 대기, 앞으로 7일 (월 달력은 `Dashboard embedded`) | `briefings`, `schedules`, `meetingNotes`, `talents`, `sources` |
+| `/briefing/preparation`, `/briefing/preparation/:taskId` | `briefing/PreparationBriefingPage` 목록, `briefing/MeetingPreparationPage` 한 건 (S-01) | `briefings` |
+| `/briefing/calendar-registration` | `briefing/CalendarRegistrationPage` — 확정한 할 일 캘린더 등록 | `briefings` |
+| `/meeting-notes`, `/meeting-notes/:noteId`, `/meeting-notes/inbox` | `minutes/*` — 미팅 기록, 확인 화면, 확인 대기함 | `meetingNotes` |
+| `/tasks` · `/people` · `/talents/*` | `tasks/*` · `identity/*` · `talent/*` | 각 폴더의 API 파일, `talents` |
 | `/messages/:source` | `MessageView` — 메일 목록·상세, AI 분석 확인·수정·승인, 답장 | `analyses`, `analysisJobs`, `autoPipeline`, `integrations`, `salesmapRecords`, `sources` |
 | `/messages/jandi` | `JandiComingSoon` | - |
-| `/history` | `ProcessingHistoryPage` — 처리 이력 | `analyses`, `salesmapRecords`, `sources` |
-| `/customers` | `CustomerTimelinePage` — 고객 타임라인 | `customers` |
+| `/history` | `ProcessingHistoryPage` — 메일 처리 이력 (확인 대기함의 탭) | `analyses`, `salesmapRecords`, `sources` |
+| `/customers` | `CustomerTimelinePage` — 고객 타임라인 (사람 화면에서 연다) | `customers` |
 | `/pipeline` | `PipelinePage` — 고객별 진행 현황 | `customers` |
 | `/settings` | `SettingsPage` — Gmail 연결, 자동 수집·분석, 데모 모드 | `integrations`, `autoPipeline`, `demo` |
 | `/settings/gmail/callback` | `GmailOAuthCallbackPage` | `integrations` |
 
-공통 틀은 `DashboardLayout`(사이드바, 알림), 오류 메시지 변환은 `api/errors.js`.
+공통 틀은 `DashboardLayout`(사이드바, 알림), 메뉴·제목은 `components/menu.js` 한 곳에서 정한다. 로그인 만료(401)는 `api/client.js`가 로그인 화면으로 보낸다, 오류 메시지 변환은 `api/errors.js`.

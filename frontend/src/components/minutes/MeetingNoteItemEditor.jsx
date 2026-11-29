@@ -174,7 +174,7 @@ export function FieldSection({ label, items, readOnly, sentences, sourceContent,
     <section>
       <h4 className="mb-1.5 text-xs font-semibold text-slate-600">{label}</h4>
       <div className="space-y-1.5">
-        {items.length === 0 && !adding && <MissingBox>메모에 없어서 비워 뒀어요 · 확인 필요</MissingBox>}
+        {items.length === 0 && !adding && <MissingBox>찾은 내용이 없어 비워 뒀어요 · 확인 필요</MissingBox>}
         {items.map((item, index) => (
           <ItemRow
             // 순서가 바뀌지 않으므로 index를 키로 쓴다 (입력 중 포커스 유지)
@@ -250,7 +250,7 @@ export function PerPersonCard({ person, slots, readOnly, sentences, sourceConten
                 />
               ) : (
                 <MissingBox>
-                  메모에 없어서 비워 뒀어요 · 확인 필요
+                  찾은 내용이 없어 비워 뒀어요 · 확인 필요
                   {!readOnly && (
                     <button type="button" onClick={() => setAddingSlot(key)} className="ml-2 font-semibold text-blue-600 hover:underline">
                       채우기

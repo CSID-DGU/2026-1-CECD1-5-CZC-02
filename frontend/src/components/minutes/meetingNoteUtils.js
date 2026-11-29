@@ -132,3 +132,23 @@ export function reviewPeople(participants = [], identityItems = []) {
     return [{ personId, name: participant.displayName }];
   });
 }
+
+/**
+ * 상대방이 빈 확인 전 할 일 가운데 누구인지 분명한 것만 고른다.
+ * FULL은 참석자 전원이 정해졌고 한 명뿐일 때, LIGHT는 그 사람 칸의 원문 근거와 같은 할 일일 때. 애매하면 비워 둔다.
+ */
+export function suggestCounterparts(meetingNote, identityItems = [], tasks = []) {
+  if (!meetingNote) return [];
+  const empty = tasks.filter((task) => task.status === 'DRAFT' && !task.counterpartPersonId);
+  const people = reviewPeople(meetingNote.participants, identityItems);
+  if (meetingNote.mode !== 'LIGHT') {
+    const only = people.length === 1 && unlinkedParticipants(meetingNote.participants, identityItems).length === 0 ? people[0] : null;
+    return only ? empty.map((task) => ({ task, personId: only.personId, name: only.name })) : [];
+  }
+  return empty.flatMap((task) => {
+    const cells = (meetingNote.perPerson || []).filter((person) => person.followUp?.evidence === task.evidence);
+    if (cells.length !== 1) return [];
+    const matches = people.filter((person) => person.name === cells[0].displayName);
+    return matches.length === 1 ? [{ task, personId: matches[0].personId, name: matches[0].name }] : [];
+  });
+}
