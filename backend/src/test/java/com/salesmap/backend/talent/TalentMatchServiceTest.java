@@ -62,12 +62,12 @@ class TalentMatchServiceTest {
         when(submissions.saveAll(anyList())).thenAnswer(call -> { savedRows.addAll(call.getArgument(0)); return call.getArgument(0); });
 
         // 이름은 가짜. (id, 이름, 등급, 경력 개월, 투입 가능일, 근거 종류, 기술, 산업)
-        addProfile(1, "모의준호", "ADVANCED", 106, null, "NO_ONGOING_PROJECT", List.of("Java", "Spring Boot", "Oracle"), List.of("금융"), TalentStatus.CONFIRMED);
-        addProfile(2, "샘플현우", "INTERMEDIATE", 82, "2027-02-01", "ONGOING_PROJECT_END", List.of("Java", "Spring Boot", "MySQL"), List.of("공공", "유통"), TalentStatus.CONFIRMED);
-        addProfile(3, "모의태오", "ADVANCED", 96, null, "ONGOING_WITHOUT_END", List.of("Java", "전자정부프레임워크", "Spring", "Oracle"), List.of("공공", "교육"), TalentStatus.CONFIRMED);
-        addProfile(4, "예시지민", "INTERMEDIATE", 91, "2027-04-01", "ONGOING_PROJECT_END", List.of("Java", "Spring Boot", "Oracle"), List.of("금융"), TalentStatus.CONFIRMED);
-        addProfile(5, "가상민수", "JUNIOR", 45, null, "NO_ONGOING_PROJECT", List.of("Java", "Spring Boot", "MySQL"), List.of("유통", "물류"), TalentStatus.CONFIRMED);
-        addProfile(6, "테스트서연", "EXPERT", 128, null, "NO_ONGOING_PROJECT", List.of("C#", ".NET", "MS-SQL"), List.of("제조", "의료"), TalentStatus.CONFIRMED);
+        addProfile(1, "모의마바", "ADVANCED", 106, null, "NO_ONGOING_PROJECT", List.of("Java", "Spring Boot", "Oracle"), List.of("금융"), TalentStatus.CONFIRMED);
+        addProfile(2, "샘플카타", "INTERMEDIATE", 82, "2027-02-01", "ONGOING_PROJECT_END", List.of("Java", "Spring Boot", "MySQL"), List.of("공공", "유통"), TalentStatus.CONFIRMED);
+        addProfile(3, "모의파하", "ADVANCED", 96, null, "ONGOING_WITHOUT_END", List.of("Java", "전자정부프레임워크", "Spring", "Oracle"), List.of("공공", "교육"), TalentStatus.CONFIRMED);
+        addProfile(4, "예시라마", "INTERMEDIATE", 91, "2027-04-01", "ONGOING_PROJECT_END", List.of("Java", "Spring Boot", "Oracle"), List.of("금융"), TalentStatus.CONFIRMED);
+        addProfile(5, "가상바사", "JUNIOR", 45, null, "NO_ONGOING_PROJECT", List.of("Java", "Spring Boot", "MySQL"), List.of("유통", "물류"), TalentStatus.CONFIRMED);
+        addProfile(6, "테스트차카", "EXPERT", 128, null, "NO_ONGOING_PROJECT", List.of("C#", ".NET", "MS-SQL"), List.of("제조", "의료"), TalentStatus.CONFIRMED);
         addProfile(7, "샘플대기", "ADVANCED", 120, null, "NO_ONGOING_PROJECT", List.of("Java", "Spring"), List.of("금융"), TalentStatus.DRAFT);
 
         addTask(11, "PROPOSAL_SUBMISSION", "가상물산에 자바 백엔드 인력 리스트 제출", "mn_21", "p_31", "CONFIRMED");
@@ -135,11 +135,11 @@ class TalentMatchServiceTest {
         assertThat(result.draftCount()).isEqualTo(1);   // 확정 전 이력서는 추천에 넣지 않는다
 
         assertThat(result.candidates()).extracting(Candidate::name)
-                .containsExactly("모의준호", "샘플현우", "모의태오", "예시지민");
-        assertThat(result.excluded()).extracting(TalentMatchViews.Excluded::name).containsExactlyInAnyOrder("가상민수", "테스트서연");
-        assertThat(result.excluded()).filteredOn(item -> item.name().equals("가상민수")).singleElement()
+                .containsExactly("모의마바", "샘플카타", "모의파하", "예시라마");
+        assertThat(result.excluded()).extracting(TalentMatchViews.Excluded::name).containsExactlyInAnyOrder("가상바사", "테스트차카");
+        assertThat(result.excluded()).filteredOn(item -> item.name().equals("가상바사")).singleElement()
                 .satisfies(item -> assertThat(item.reasons()).containsExactly("경력 3년 9개월 (요청 5년 이상)"));
-        assertThat(result.excluded()).filteredOn(item -> item.name().equals("테스트서연")).singleElement()
+        assertThat(result.excluded()).filteredOn(item -> item.name().equals("테스트차카")).singleElement()
                 .satisfies(item -> assertThat(item.reasons()).containsExactly("Java 없음", "Spring 없음"));
 
         Candidate junho = result.candidates().get(0);
@@ -157,7 +157,7 @@ class TalentMatchServiceTest {
     void typedTextRecomputesWithoutTouchingTask() {
         MatchResult result = service.matchForTask("t_11", "C# 개발자 1명", OWNER);
         assertThat(result.sources()).singleElement().extracting(TalentMatchViews.SourceLine::origin).isEqualTo("TYPED");
-        assertThat(result.candidates()).extracting(Candidate::name).containsExactly("테스트서연");
+        assertThat(result.candidates()).extracting(Candidate::name).containsExactly("테스트차카");
         assertThat(service.matchText("자바 개발자", OWNER).task()).isNull();
         assertThatThrownBy(() -> service.matchText(" ", OWNER)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -165,7 +165,7 @@ class TalentMatchServiceTest {
     @Test
     void submissionKeepsOrderAcceptsOnlyConfirmedAndFlushesDeleteFirst() {
         var saved = service.saveSubmission("t_11", List.of("rp_2", "rp_1", "rp_2"), OWNER);
-        assertThat(saved).extracting(TalentMatchViews.SubmittedCandidate::name).containsExactly("샘플현우", "모의준호");
+        assertThat(saved).extracting(TalentMatchViews.SubmittedCandidate::name).containsExactly("샘플카타", "모의마바");
         assertThat(saved.get(0).topSkills()).containsExactly("Java", "Spring Boot", "MySQL");
         InOrder order = inOrder(submissions);
         order.verify(submissions).deleteByOwnerIdAndTaskId(OWNER, "t_11");
@@ -192,14 +192,14 @@ class TalentMatchServiceTest {
         assertThat(interview).singleElement().satisfies(brief -> {
             assertThat(brief.taskId()).isEqualTo("t_11");
             assertThat(brief.relation()).isEqualTo("SAME_COUNTERPART");
-            assertThat(brief.candidates()).extracting(TalentMatchViews.SubmittedCandidate::name).containsExactly("모의준호", "샘플현우", "모의태오");
+            assertThat(brief.candidates()).extracting(TalentMatchViews.SubmittedCandidate::name).containsExactly("모의마바", "샘플카타", "모의파하");
         });
         assertThat(service.related("t_11", OWNER)).singleElement().extracting(SubmissionBrief::relation).isEqualTo("SAME_TASK");
         assertThat(service.related("t_13", OWNER)).isEmpty();   // 다른 고객
 
         pool.remove(2L);   // 지운 이력서는 브리핑에서 빠진다
         assertThat(service.related("t_12", OWNER).get(0).candidates()).extracting(TalentMatchViews.SubmittedCandidate::name)
-                .containsExactly("모의준호", "모의태오");
+                .containsExactly("모의마바", "모의파하");
     }
 
     @Test
