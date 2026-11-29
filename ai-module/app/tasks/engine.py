@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from .classifier import classify_task, is_meeting_with_customer
+from .classifier import classify_task
 from .dates import resolve_due_date
 
 
@@ -36,14 +36,14 @@ def extract_tasks(note: dict, *, assignee: str | None = None, type_suggester=Non
     else:
         participants = note["participants"]
         counterpart = participants[0]["personId"] if len(participants) == 1 else None
-        items.extend((item, counterpart, "full") for item in note["fields"]["commitments"])
-        items.extend((item, counterpart, "next") for item in note["fields"]["nextContact"])
+        for field in ("commitments", "nextContact"):
+            items.extend((item, counterpart, "full") for item in note["fields"][field])
 
     tasks = []
     seen = set()
     task_validator = _validator("task")
     for item, counterpart, context in items:
-        key = (item["text"], item["evidence"], counterpart, "full" if context == "next" else context)
+        key = (item["text"], item["evidence"], counterpart, context)
         if key in seen:
             continue
         seen.add(key)
@@ -52,9 +52,6 @@ def extract_tasks(note: dict, *, assignee: str | None = None, type_suggester=Non
         if customer_side:
             content = f"{content} — 이행 여부 확인"
         kind, confidence = ("NONE", 0.0) if customer_side else classify_task(content)
-        # "다음 접촉" 문항은 정의상 고객과의 일정이다. 대상이 적혀 있지 않은 회의·미팅도 고객 미팅으로 본다.
-        if kind == "NONE" and context == "next" and is_meeting_with_customer(content):
-            kind, confidence = "MEETING_PREP", 1.0
         source = "RULE"
         if not customer_side and kind == "NONE" and type_suggester is not None:
             suggestion = type_suggester(content)

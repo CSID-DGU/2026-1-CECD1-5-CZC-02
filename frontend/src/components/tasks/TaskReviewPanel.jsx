@@ -10,7 +10,7 @@ function actionLabel(from, to) {
 }
 
 /** 평소에는 읽는 카드. "수정"을 누르면 편집 칸이 열린다. 고친 값은 저장·확정할 때 수정 기록으로 남는다. */
-function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence, people, currentUserId, board, slot, onRegistered }) {
+function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence, people, currentUserId, board, slot, onRegistered, askMeeting }) {
   const [changes, setChanges] = useState({});
   const [editing, setEditing] = useState(false);
   const [registering, setRegistering] = useState(false);
@@ -21,10 +21,10 @@ function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence
   const disabled = locked || busy;
   const stored = /^t_\d+$/.test(task.taskId || '');
   const change = (field, value) => setChanges(previous => ({ ...previous, [field]: value }));
-  async function save(status) {
+  async function save(status, extra = {}) {
     setBusy(true); setError('');
     try {
-      await onSave(editedDocument(task, { ...changes, status }));
+      await onSave(editedDocument(task, { ...changes, ...extra, status }));
       setChanges({}); setEditing(false);
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
@@ -77,6 +77,10 @@ function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence
         </p>
       </>}
       {['DRAFT', 'CONFIRMED'].includes(task.status) && missing.length > 0 && <p className="mt-2 text-xs text-amber-700">확인 필요: {missing.join(', ')}</p>}
+      {askMeeting && !locked && !editing && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-800">
+        <span>고객과 만나는 일정인가요?</span>
+        <button type="button" disabled={disabled} onClick={() => save(task.status, { taskType: 'MEETING_PREP' })} className="font-semibold hover:underline disabled:opacity-40">미팅 준비로 바꾸기</button>
+      </div>}
       {current.dueDateIsDefault && <p className="mt-2 text-xs text-amber-700">기한은 기본값이에요. 확인해 주세요.</p>}
       <button type="button" className="mt-3 w-full rounded-lg bg-slate-50 p-3 text-left text-xs leading-5 text-slate-600 hover:bg-slate-100" onClick={() => onSelectEvidence?.(task.evidence)}>
         <span className="font-semibold">원문 근거</span><br />{task.evidence}
@@ -102,10 +106,10 @@ function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence
 }
 
 /** onSave는 영구 저장+revision 기록이 성공했을 때만 resolve해야 한다. board: 할 일 보드(캘린더·미팅 준비 버튼을 보인다). */
-export function TaskReviewPanel({ tasks = [], readOnly = false, onSave, onSelectEvidence, selectedEvidence, people = [], currentUserId = null, board = false, slots = {}, onRegistered }) {
+export function TaskReviewPanel({ tasks = [], readOnly = false, onSave, onSelectEvidence, selectedEvidence, people = [], currentUserId = null, board = false, slots = {}, onRegistered, meetingQuestionIds = [] }) {
   return <div className="space-y-3">
     {!tasks.length && <p className="rounded-xl bg-white p-4 text-sm text-slate-500">할 일이 없어요.</p>}
-    {tasks.map(task => <TaskEditor key={`${task.taskId}:${JSON.stringify(task)}`} task={task} readOnly={readOnly} onSave={onSave} onSelectEvidence={onSelectEvidence} selectedEvidence={selectedEvidence} people={people} currentUserId={currentUserId} board={board} slot={slots[task.taskId]} onRegistered={onRegistered} />)}
+    {tasks.map(task => <TaskEditor key={`${task.taskId}:${JSON.stringify(task)}`} task={task} readOnly={readOnly} onSave={onSave} onSelectEvidence={onSelectEvidence} selectedEvidence={selectedEvidence} people={people} currentUserId={currentUserId} board={board} slot={slots[task.taskId]} onRegistered={onRegistered} askMeeting={meetingQuestionIds.includes(task.taskId)} />)}
     {!onSave && !readOnly && <p className="text-xs text-slate-500">저장 연결을 기다리는 중이에요. 현재는 조회만 가능해요.</p>}
   </div>;
 }

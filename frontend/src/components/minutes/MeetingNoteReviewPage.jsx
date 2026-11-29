@@ -18,6 +18,7 @@ import {
   cloneFields,
   findEvidenceRange,
   formatMeetingDateTime,
+  meetingQuestions,
   reviewPeople,
   suggestCounterparts,
   sameJson,
@@ -491,6 +492,7 @@ export function MeetingNoteReviewPage() {
                 onSelectEvidence={setSelectedEvidence}
                 onSave={saveNoteTask}
                 people={people}
+                meetingQuestionIds={meetingQuestions(meetingNote, tasks)}
                 currentUserId={currentUserId}
               />
             )}

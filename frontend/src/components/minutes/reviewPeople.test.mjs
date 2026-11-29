@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reviewPeople, suggestCounterparts, unlinkedParticipants } from './meetingNoteUtils.js';
+import { meetingQuestions, reviewPeople, suggestCounterparts, unlinkedParticipants } from './meetingNoteUtils.js';
 
 const item = (resolutionId, decision, personId) => ({ resolution: { resolutionId, decision, personId } });
 
@@ -57,4 +57,14 @@ test('사람별 양식은 그 사람 칸의 근거와 같은 할 일만 제안�
   const same = { ...note, perPerson: note.perPerson.map((person) => ({ ...person, followUp: { text: '자료', evidence: '자료를 보내기로 함' } })) };
   assert.deepEqual(suggestCounterparts(same, items, [draft('t_1', '자료를 보내기로 함')]), []);
   assert.deepEqual(suggestCounterparts(note, [item('ir_2', 'CONFIRMED', 'p_2')], [draft('t_1', '자료를 보내기로 함')]), []);
+});
+
+test('다음 접촉의 만나는 일정만 사람에게 묻고 연락·내부 회의·이미 정해진 종류는 묻지 않는다', () => {
+  const texts = ['12월 7일 온라인 회의', '12월 8일 통화', '사내 회의 후 연락', '12월 4일 현장 방문'];
+  const note = { fields: { nextContact: texts.map((text) => ({ text, evidence: `원문 ${text}` })), commitments: [{ text: '회의 자료 송부', evidence: '회의 자료를 보내기로 함' }] } };
+  const task = (taskId, content, evidence, taskType = 'NONE', status = 'DRAFT') => ({ taskId, content, evidence, taskType, status });
+  const tasks = [...texts.map((text, index) => task(`t_${index}`, text, `원문 ${text}`, index === 3 ? 'VISIT_PREP' : 'NONE')),
+    task('t_8', '회의 자료 송부', '회의 자료를 보내기로 함'), task('t_9', texts[0], `원문 ${texts[0]}`, 'NONE', 'CONFIRMED')];
+  assert.deepEqual(meetingQuestions(note, tasks), ['t_0']);
+  assert.deepEqual(meetingQuestions(null, tasks), []);
 });

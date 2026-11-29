@@ -152,3 +152,15 @@ export function suggestCounterparts(meetingNote, identityItems = [], tasks = [])
     return matches.length === 1 ? [{ task, personId: matches[0].personId, name: matches[0].name }] : [];
   });
 }
+
+/**
+ * "다음 접촉" 문항에서 나왔고 만나는 일정처럼 보이지만 종류가 정해지지 않은 확인 전 할 일.
+ * 종류를 추측해 바꾸지 않고(D-024) 사람에게 물어볼 대상만 고른다.
+ */
+export function meetingQuestions(meetingNote, tasks = []) {
+  const contacts = meetingNote?.fields?.nextContact || [];
+  return tasks.filter((task) => task.status === 'DRAFT' && task.taskType === 'NONE'
+    && contacts.some((item) => item.evidence === task.evidence && task.content.startsWith(item.text))
+    && /회의|미팅|면담|만나|만남|뵙|방문|화상/.test(task.content)
+    && !/내부|사내|우리\s*팀|팀\s*회의/.test(task.content)).map((task) => task.taskId);
+}
