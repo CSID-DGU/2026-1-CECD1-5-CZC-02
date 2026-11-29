@@ -861,7 +861,7 @@ export function MessageView() {
           <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
             <h3 className="text-sm text-gray-700 mb-2">메일 선택</h3>
             <p className="text-sm text-gray-500">
-              Gmail 또는 JANDI 메뉴에서 수집된 메일을 선택하면 오른쪽에서 상세 내용과 AI 분석 결과를 확인할 수 있습니다.
+              왼쪽 목록에서 수집된 메일을 선택하면 오른쪽에서 상세 내용과 AI 분석 결과를 확인할 수 있습니다.
             </p>
           </div>
         )}

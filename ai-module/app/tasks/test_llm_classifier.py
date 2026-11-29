@@ -62,3 +62,26 @@ def test_only_rule_none_calls_llm_and_preserves_contract():
     assert tasks[-1]['status'] == 'DRAFT'
     for task in tasks:
         _validator('task').validate(task)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('12월 7일 오전 10시 온라인 회의', 'MEETING_PREP'), ('다음 주 화상 미팅', 'MEETING_PREP'),
+    ('12월 7일 통화', 'NONE'), ('다음 주 메일로 연락', 'NONE'), ('사내 회의 후 연락', 'NONE'),
+    ('12월 4일 물류센터 현장 방문', 'VISIT_PREP'),
+])
+def test_next_contact_meeting_is_customer_meeting(text, expected):
+    note = json.loads((CONTRACTS / 'examples/meeting_note.example.json').read_text(encoding='utf-8'))
+    note['fields']['commitments'] = [{'text': text, 'evidence': '약속 문항의 같은 문장'}]
+    note['fields']['nextContact'] = [{'text': text, 'evidence': text}]
+    commitment, contact = extract_tasks(note, type_suggester=Mock(return_value='NONE'))
+    assert contact['taskType'] == expected
+    assert contact['taskTypeSource'] == 'RULE'
+    # 약속 문항은 대상을 추측하지 않고 기존 규칙 그대로 둔다
+    assert commitment['taskType'] == ('VISIT_PREP' if expected == 'VISIT_PREP' else 'NONE')
+
+
+def test_same_sentence_in_both_fields_stays_one_task():
+    note = json.loads((CONTRACTS / 'examples/meeting_note.example.json').read_text(encoding='utf-8'))
+    same = {'text': '12월 7일 온라인 회의', 'evidence': '12월 7일 온라인 회의를 하기로 함'}
+    note['fields']['commitments'], note['fields']['nextContact'] = [same], [dict(same)]
+    assert len(extract_tasks(note)) == 1

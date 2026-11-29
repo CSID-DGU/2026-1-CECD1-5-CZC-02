@@ -54,7 +54,7 @@ export function buildMorningBundle(briefing, schedules, today) {
   }
   const items = all.slice(0, MAX_ITEMS);
   if (all.length > MAX_ITEMS) {
-    items.push({ id: 'more', dateTime: '', title: `외 ${all.length - MAX_ITEMS}건`, meta: '오늘 브리핑에서 전체 보기' });
+    items.push({ id: 'more', dateTime: '', title: `외 ${all.length - MAX_ITEMS}건`, meta: '오늘 화면에서 전체 보기' });
   }
   const counts = [
     ['기한 지남', overdue.length],

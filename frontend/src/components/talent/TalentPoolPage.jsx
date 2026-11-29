@@ -188,7 +188,7 @@ export function TalentPoolPage() {
               key={tab.value}
               type="button"
               onClick={() => setSearchParams(tab.value ? { status: tab.value } : {})}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${status === tab.value ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${status === tab.value ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}
             >
               {tab.label}
             </button>
@@ -207,7 +207,7 @@ export function TalentPoolPage() {
             투입 가능
             <input value={filters.availableBy} onChange={setField('availableBy')} type="date" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
           </label>
-          <button type="submit" className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700">찾기</button>
+          <button type="submit" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">찾기</button>
         </form>
 
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -17,6 +17,9 @@ export const GRADE_LABELS = {
 export const SOURCE_LABELS = { RULE: '규칙', LLM: 'AI', HUMAN: '사람' };
 
 export const SKILL_CATEGORIES = ['LANGUAGE', 'FRAMEWORK', 'DBMS', 'OS', 'MACHINE', 'TOOL', 'MIDDLEWARE', 'OTHER'];
+export const SKILL_CATEGORY_LABELS = {
+  LANGUAGE: '언어', FRAMEWORK: '프레임워크', DBMS: 'DB', OS: '운영체제', MACHINE: '기종', TOOL: '도구', MIDDLEWARE: '미들웨어', OTHER: '기타',
+};
 
 export const MISSING_LABELS = {
   name: '이름',

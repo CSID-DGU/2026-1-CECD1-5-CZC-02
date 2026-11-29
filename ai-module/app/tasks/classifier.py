@@ -41,3 +41,10 @@ def classify_task(text: str) -> tuple[str, float]:
     if 'CONTRACT_PREP' in matches and re.search(r'재계약서', text):
         matches.discard('RENEWAL_INTERVIEW')
     return (matches.pop(), 1.0) if len(matches) == 1 else ('NONE', 0.0)
+
+
+def is_meeting_with_customer(text: str) -> bool:
+    """회의록 "다음 접촉" 문항에만 쓴다. 만나는 일정이면 True, 연락만 하거나 내부 일정이면 False."""
+    if re.search(r'내부|사내|우리\s*팀|팀\s*회의', text):
+        return False
+    return bool(re.search(r'회의|미팅|면담|만나|만남|뵙|방문|화상', text))

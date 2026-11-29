@@ -324,6 +324,7 @@ export function MeetingNoteReviewPage() {
     return (
       <div className="p-6">
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadMessage}</p>
+        <button type="button" onClick={() => navigate('/meeting-notes')} className="mt-3 text-sm font-semibold text-blue-600 hover:underline">← 미팅 기록으로</button>
       </div>
     );
   }
@@ -343,7 +344,7 @@ export function MeetingNoteReviewPage() {
       <div className="min-h-0 flex-1 overflow-auto p-6">
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-left">
           <h2 className="text-[22px] font-bold tracking-tight text-slate-900" style={{ fontFamily: 'var(--display)' }}>
-            확인하고 확정하기
+            {meetingNote.status === 'CONFIRMED' ? '확정한 회의록' : archived ? '보관한 회의록' : '확인하고 확정하기'}
           </h2>
           <StatusBadge status={meetingNote.status} />
           {archived && <ArchivedBadge />}
@@ -539,7 +540,7 @@ export function MeetingNoteReviewPage() {
             ) : meetingNote.status === 'CONFIRMED' ? (
               <span>
                 <b className="text-emerald-700">확정된 회의록</b>
-                {note.confirmedWithoutEdit ? ' · AI 결과를 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
+                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
               </span>
             ) : (
               <span>

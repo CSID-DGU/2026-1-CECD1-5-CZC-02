@@ -335,9 +335,9 @@ export function DashboardLayout({ children }) {
 
   return (
     <>
-      <div className="h-screen flex bg-gradient-to-b from-[#F6F8FC] to-[#EEF2F9] overflow-hidden">
-        <div className="w-56 shrink-0 bg-white/70 backdrop-blur border-r border-slate-200/70 flex flex-col">
-          <div className="p-5 border-b border-slate-200/70">
+      <div className="h-screen flex flex-col md:flex-row bg-gradient-to-b from-[#F6F8FC] to-[#EEF2F9] overflow-hidden">
+        <div className="w-full shrink-0 bg-white/70 backdrop-blur border-b border-slate-200/70 flex flex-col md:w-56 md:border-b-0 md:border-r">
+          <div className="hidden p-5 border-b border-slate-200/70 md:block">
             <div className="flex items-center gap-1.5">
               <Wind className="w-6 h-6 text-blue-500" strokeWidth={2.5} />
               <span className="text-xl font-extrabold tracking-tight text-gray-900" style={{ fontFamily: 'var(--display)' }}>
@@ -346,8 +346,8 @@ export function DashboardLayout({ children }) {
             </div>
           </div>
 
-          <nav className="flex-1 overflow-y-auto py-3" aria-label="메뉴">
-            <div>
+          <nav className="overflow-x-auto md:flex-1 md:overflow-y-auto md:py-3" aria-label="메뉴">
+            <div className="flex md:block">
               {MENU.map((item) => {
                 const Icon = MENU_ICONS[item.key];
                 const active = item.key === currentMenu;
@@ -357,7 +357,7 @@ export function DashboardLayout({ children }) {
                     key={item.path}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => navigate(item.path)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
+                    className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm transition-colors md:w-full md:gap-3 ${
                       active
                         ? 'bg-gradient-to-r from-blue-50 to-transparent text-blue-700 font-semibold border-l-2 border-blue-500'
                         : 'text-slate-600 font-medium hover:bg-slate-50 border-l-2 border-transparent'
@@ -376,15 +376,15 @@ export function DashboardLayout({ children }) {
             </div>
           </nav>
 
-          <div className="p-4 border-t border-slate-200/70">
+          <div className="hidden p-4 border-t border-slate-200/70 md:block">
             <div className="text-xs text-slate-400 text-left">
               Salesmap 연동 시스템
             </div>
           </div>
         </div>
 
-        <div className="flex-1 min-w-0 flex flex-col">
-          <div className="bg-white/80 backdrop-blur border-b border-slate-200/70 px-6 py-3 flex items-center justify-between">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+          <div className="bg-white/80 backdrop-blur border-b border-slate-200/70 px-4 py-3 flex items-center justify-between gap-3 md:px-6">
             <div className="flex items-center gap-3">
               <h2 className="whitespace-nowrap text-base font-bold text-slate-900" style={{ fontFamily: 'var(--display)' }}>
                 {pageTitle}
@@ -406,7 +406,7 @@ export function DashboardLayout({ children }) {
             <div className="flex items-center gap-3">
               <button
                 onClick={handleSalesmapClick}
-                className={`px-4 py-1.5 text-sm border rounded ${
+                className={`hidden px-4 py-1.5 text-sm border rounded sm:block ${
                   topSalesmapConnected
                     ? 'border-green-300 bg-green-50 text-green-700'
                     : 'border-gray-300 text-gray-700 hover:bg-gray-50'
@@ -419,7 +419,7 @@ export function DashboardLayout({ children }) {
                   <span className="text-xs font-semibold text-white">{avatarText}</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-sm text-gray-700">{displayName}</span>
+                  <span className="hidden text-sm text-gray-700 sm:inline">{displayName}</span>
                 </div>
                 <button
                   onClick={handleLogout}

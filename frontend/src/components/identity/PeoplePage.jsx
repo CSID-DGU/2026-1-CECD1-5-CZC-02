@@ -8,7 +8,7 @@ import { STATUS_LABELS, TASK_TYPES, dueText, kstToday, nextMeetingTask, sortForP
 import './people.css';
 
 const tabs = ['타임라인', '약속 기록', '할 일', '회의록'];
-const date = value => value ? value.replace('T', ' ') + ' (KST)' : '미팅 시각 미기록';
+const date = value => value ? value.slice(0, 16).replace('T', ' ') : '미팅 시각 미기록';
 const subtitle = person => [person.company, person.department, person.title].filter(Boolean).join(' · ') || '소속 정보 미등록';
 
 export function PersonDetails({ person, nextMeeting = null }) {
