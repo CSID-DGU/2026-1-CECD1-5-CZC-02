@@ -10,6 +10,7 @@ import {
 import { getApiErrorMessage } from '../../api/errors';
 import {
   ARCHIVE_CONFIRM_MESSAGE,
+  MODE_HINTS,
   MODE_OPTIONS,
   formatMeetingDateTime,
   noteTitle,
@@ -338,6 +339,7 @@ export function MeetingNotePage() {
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
+            <span className="mt-1 block text-[11px] leading-5 text-slate-500">{MODE_HINTS[mode] || MODE_HINTS['']}</span>
           </label>
 
           {errorMessage && (

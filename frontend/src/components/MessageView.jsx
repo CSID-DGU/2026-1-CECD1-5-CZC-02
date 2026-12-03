@@ -341,9 +341,9 @@ function formatAnalysisEngine(analysis) {
   const model = analysis?.llmModel ? ` (${analysis.llmModel})` : '';
   switch (analysis?.llmProvider) {
     case 'openai': return `OpenAI${model}`;
-    case 'ollama': return `로컬 LLM${model}`;
+    case 'ollama': return `로컬 AI${model}`;
     case 'mock': return '가짜 응답(mock 모드)';
-    case 'rule': return analysis?.llmFallbackReason ? '규칙 기반 (LLM 실패로 대체)' : '규칙 기반';
+    case 'rule': return analysis?.llmFallbackReason ? '정해진 기준으로 분석 (AI 응답 없음)' : '정해진 기준으로 분석';
     default: return EMPTY_TEXT;
   }
 }

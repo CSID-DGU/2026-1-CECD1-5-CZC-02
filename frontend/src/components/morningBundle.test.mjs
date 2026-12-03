@@ -40,3 +40,16 @@ test('많으면 6건만 보여 주고 나머지 수를 알린다', () => {
   assert.equal(bundle.items[6].title, '외 2건');
   assert.equal(bundle.title, '오늘 기한 8');
 });
+
+test('항목마다 종류를 붙여 색을 다르게 보여 줄 수 있게 한다', () => {
+  const bundle = buildMorningBundle({
+    overdue: [task('t_1', '계약서 초안 송부', '2026-11-20')],
+    dueToday: [task('t_2', '견적서 송부')],
+    tomorrowPreparation: [task('t_3', '제품 시연 준비', '2026-11-25')],
+    pendingConfirmation: [task('t_4', '결재 일정 공유', null)],
+  }, [{ scheduleId: 9, title: '가상물산 미팅', scheduleDateTime: '2026-11-24T14:00:00', status: 'SCHEDULED' }], '2026-11-24');
+  assert.deepEqual(bundle.items.map((item) => item.group), ['overdue', 'schedule', 'dueToday', 'tomorrow', 'pending']);
+  assert.deepEqual(bundle.items.map((item) => item.tag), ['기한 지남', '오늘 일정', '오늘 기한', '내일 준비', '확인 전']);
+  assert.deepEqual(bundle.counts.map(({ group, count }) => [group, count]), [['overdue', 1], ['schedule', 1], ['dueToday', 1], ['tomorrow', 1], ['pending', 1]]);
+  assert.equal(bundle.items[4].meta, '확인 전');
+});

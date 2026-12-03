@@ -175,7 +175,7 @@ export function TalentReviewPage() {
         {summary.status === 'FAILED' && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{summary.errorMessage || '이력서를 읽지 못했어요.'} 다시 올려 주세요.</p>}
         {summary.llmFailed && (
           <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-            <AlertTriangle className="h-4 w-4 shrink-0" /> AI(로컬 LLM)가 응답하지 않아 표에서 규칙으로 읽은 값만 있어요. 빈 칸은 원문을 보고 직접 채워 주세요.
+            <AlertTriangle className="h-4 w-4 shrink-0" /> AI가 응답하지 않아 표에서 읽은 값만 있어요. 빈 칸은 원문을 보고 직접 채워 주세요.
           </p>
         )}
         {detail.duplicates?.length > 0 && (
@@ -237,13 +237,13 @@ export function TalentReviewPage() {
               </Row>
               <Row label="총 경력">
                 <div className="pt-1 text-sm text-slate-800">{careerText(document.totalCareer?.months)}
-                  {document.totalCareer && <span className="ml-2 text-xs text-slate-400">{document.totalCareer.basis === 'PROJECTS' ? '프로젝트' : '근무'} 기간 {document.totalCareer.periodCount}개를 합침 (겹친 달은 한 번) · 규칙 계산</span>}
+                  {document.totalCareer && <span className="ml-2 text-xs text-slate-400">{document.totalCareer.basis === 'PROJECTS' ? '프로젝트' : '근무'} 기간 {document.totalCareer.periodCount}개를 합침 (겹친 달은 한 번) · 자동 계산</span>}
                 </div>
               </Row>
               <Row label="투입 가능">
                 <div className="pt-1 text-sm text-slate-800">
                   {document.availableFrom?.date || (document.availableFrom?.basis === 'NO_ONGOING_PROJECT' ? '진행 중 프로젝트 없음 (확인 필요)' : document.availableFrom ? '진행 중 · 종료일 모름' : '모름')}
-                  <span className="ml-2 text-xs text-slate-400">진행 중 프로젝트 종료 다음 달 1일 · 규칙 계산</span>
+                  <span className="ml-2 text-xs text-slate-400">진행 중 프로젝트 종료 다음 달 1일 · 자동 계산</span>
                 </div>
                 {document.availableFrom?.evidence && <Evidence item={{ evidence: document.availableFrom.evidence, source: 'RULE' }} onShow={showEvidence} />}
               </Row>
@@ -268,7 +268,7 @@ export function TalentReviewPage() {
                     <button type="button" onClick={addSkill} className="rounded-lg border border-slate-200 px-2 text-xs">추가</button>
                   </div>
                 )}
-                <p className="mt-1 text-[11px] text-slate-400">회색=표에서 규칙으로, 보라=AI가 줄글에서, 파랑=사람이 추가. 기술을 누르면 근거 위치로 가요.</p>
+                <p className="mt-1 text-[11px] text-slate-400">회색=표에서 읽음, 보라=AI가 줄글에서 찾음, 파랑=사람이 추가. 기술을 누르면 근거 위치로 가요.</p>
               </Row>
               <Row label="산업">
                 <div className="flex flex-wrap gap-1">
@@ -296,7 +296,7 @@ export function TalentReviewPage() {
                 </Row>
               )}
 
-              <div className="mt-4 mb-1 text-xs font-semibold text-slate-500">프로젝트 {document.projects.length}개 (원문 기간으로 규칙이 읽음 · 여기서는 고치지 않아요)</div>
+              <div className="mt-4 mb-1 text-xs font-semibold text-slate-500">프로젝트 {document.projects.length}개 (원문 기간을 그대로 읽음 · 여기서는 고치지 않아요)</div>
               <div className="space-y-1.5">
                 {document.projects.map((project, index) => (
                   <button key={index} type="button" onClick={() => showEvidence(project.evidence)} className="block w-full rounded-xl border border-slate-100 p-2 text-left hover:border-blue-200 hover:bg-blue-50/40">

@@ -18,12 +18,23 @@ export function isPastMorningTime(now, morningTime) {
   return `${hour}:${minute}` >= morningTime;
 }
 
-function taskItems(tasks, label) {
+// 항목 종류마다 색을 다르게 보여 준다. 색은 오늘 화면의 숫자 칸과 같게 맞춘다.
+export const BUNDLE_TONES = {
+  overdue: 'red',
+  schedule: 'emerald',
+  dueToday: 'blue',
+  tomorrow: 'violet',
+  pending: 'amber',
+};
+
+function taskItems(tasks, label, group) {
   return (tasks || []).map((task) => ({
     id: `${label}:${task.taskId}`,
     dateTime: '',
     title: task.content,
     meta: task.dueDate ? `${label} · ${task.dueDate}` : label,
+    group,
+    tag: label,
   }));
 }
 
@@ -41,13 +52,15 @@ export function buildMorningBundle(briefing, schedules, today) {
       dateTime: schedule.scheduleDateTime,
       title: schedule.title || '일정',
       meta: `오늘 일정 · ${schedule.scheduleDateTime.slice(11, 16)}`,
+      group: 'schedule',
+      tag: '오늘 일정',
     }));
   const all = [
-    ...taskItems(overdue, '기한 지남'),
+    ...taskItems(overdue, '기한 지남', 'overdue'),
     ...todaySchedules,
-    ...taskItems(dueToday, '오늘 기한'),
-    ...taskItems(tomorrow, '내일 준비'),
-    ...taskItems(pending, '확인 전'),
+    ...taskItems(dueToday, '오늘 기한', 'dueToday'),
+    ...taskItems(tomorrow, '내일 준비', 'tomorrow'),
+    ...taskItems(pending, '확인 전', 'pending'),
   ];
   if (all.length === 0) {
     return null;
@@ -57,11 +70,17 @@ export function buildMorningBundle(briefing, schedules, today) {
     items.push({ id: 'more', dateTime: '', title: `외 ${all.length - MAX_ITEMS}건`, meta: '오늘 화면에서 전체 보기' });
   }
   const counts = [
-    ['기한 지남', overdue.length],
-    ['오늘 일정', todaySchedules.length],
-    ['오늘 기한', dueToday.length],
-    ['내일 준비', tomorrow.length],
-    ['확인 전 할 일', pending.length],
-  ].filter(([, count]) => count > 0).map(([label, count]) => `${label} ${count}`);
-  return { heading: '아침 묶음 브리핑', label: '오늘 챙길 일', title: counts.join(' · '), items };
+    ['overdue', '기한 지남', overdue.length],
+    ['schedule', '오늘 일정', todaySchedules.length],
+    ['dueToday', '오늘 기한', dueToday.length],
+    ['tomorrow', '내일 준비', tomorrow.length],
+    ['pending', '확인 전 할 일', pending.length],
+  ].filter(([, , count]) => count > 0).map(([group, label, count]) => ({ group, label, count }));
+  return {
+    heading: '아침 묶음 브리핑',
+    label: '오늘 챙길 일',
+    title: counts.map(({ label, count }) => `${label} ${count}`).join(' · '),
+    counts,
+    items,
+  };
 }
