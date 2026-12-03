@@ -248,8 +248,8 @@ export function TalentPoolPage() {
                           {row.status === 'PROCESSING' && row.queuePosition > 1 ? ` · 대기 ${row.queuePosition - 1}건` : ''}
                         </span>
                         {row.llmFailed && (
-                          <div className="mt-1 flex items-center gap-1 text-[11px] text-amber-700" title="AI(로컬 LLM)가 응답하지 않아 표에서 읽은 값만 있어요. 빈 칸을 직접 확인해 주세요.">
-                            <AlertTriangle className="h-3 w-3" /> AI 실패 · 규칙 결과만
+                          <div className="mt-1 flex items-center gap-1 text-[11px] text-amber-700" title="AI가 응답하지 않아 표에서 읽은 값만 있어요. 빈 칸을 직접 확인해 주세요.">
+                            <AlertTriangle className="h-3 w-3" /> AI 응답 없음 · 표 내용만
                           </div>
                         )}
                         {row.status === 'FAILED' && row.errorMessage && <div className="mt-1 max-w-[180px] text-[11px] text-red-600">{row.errorMessage}</div>}

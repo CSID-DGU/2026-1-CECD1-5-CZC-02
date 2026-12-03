@@ -16,6 +16,13 @@ export const PER_PERSON_SLOTS = [
   { key: 'followUp', label: '후속 조치' },
 ];
 
+// 양식을 고르면 아래에 한 줄로 알려 준다
+export const MODE_HINTS = {
+  '': '보통은 그대로 두세요. 여러 명의 이름으로 줄을 시작해 쓰면 사람별 양식, 아니면 일반 회의록으로 정리해요.',
+  FULL: '한 고객과의 미팅을 논의 · 고객 요청 · 우려 · 약속 · 다음 접촉 5칸으로 정리해요.',
+  LIGHT: '여러 명을 짧게 만났을 때 사람마다 근황 · 요청 사항 · 후속 조치로 정리해요. 후속 조치는 할 일이 돼요.',
+};
+
 export const MODE_OPTIONS = [
   { value: '', label: '자동 (메모 모양으로 판단)' },
   { value: 'FULL', label: '일반 회의록 (5문항)' },

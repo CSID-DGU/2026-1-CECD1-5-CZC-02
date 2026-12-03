@@ -1,4 +1,16 @@
 import { X, Bell, CalendarClock } from 'lucide-react';
+import { BUNDLE_TONES } from './morningBundle';
+
+// 아침 묶음 항목 색. 오늘 화면 숫자 칸과 같은 색이다.
+const TONE_CLASSES = {
+  red: { card: 'border-red-200 bg-red-50/70', icon: 'text-red-500', tag: 'bg-red-100 text-red-700' },
+  emerald: { card: 'border-emerald-200 bg-emerald-50/70', icon: 'text-emerald-600', tag: 'bg-emerald-100 text-emerald-700' },
+  blue: { card: 'border-blue-200 bg-blue-50/70', icon: 'text-blue-500', tag: 'bg-blue-100 text-blue-700' },
+  violet: { card: 'border-violet-200 bg-violet-50/70', icon: 'text-violet-500', tag: 'bg-violet-100 text-violet-700' },
+  amber: { card: 'border-amber-200 bg-amber-50/70', icon: 'text-amber-600', tag: 'bg-amber-100 text-amber-800' },
+};
+const PLAIN = { card: 'border-slate-100 bg-slate-50/60', icon: 'text-blue-500', tag: '' };
+const toneOf = (group) => TONE_CLASSES[BUNDLE_TONES[group]] || PLAIN;
 
 // 알림 상세에 들어오는 memo가 "summary:/보낸 사람:/참석자:" 등 라벨 형태이므로
 // 사람이 읽기 좋은 요약만 남긴다.
@@ -51,25 +63,46 @@ export function ReminderModal({ isOpen, onClose, reminder }) {
 
           <div className={`rounded-xl border border-slate-100 bg-gradient-to-br ${accent.soft} p-4 text-left`}>
             <p className={`text-xs font-semibold ${accent.text}`}>{reminder.label || '예정된 일정'}</p>
-            <p className="mt-1 text-base font-bold text-slate-900" style={{ fontFamily: 'var(--display)' }}>
-              {reminder.title}
-            </p>
+            {reminder.counts?.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {reminder.counts.map(({ group, label, count }) => (
+                  <span key={group} className={`rounded-full px-2.5 py-1 text-sm font-bold ${toneOf(group).tag}`}>
+                    {label} {count}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1 text-base font-bold text-slate-900" style={{ fontFamily: 'var(--display)' }}>
+                {reminder.title}
+              </p>
+            )}
           </div>
 
           {reminder.items?.length > 0 ? (
             <div className="space-y-2">
-              {reminder.items.map((item) => (
-                <div
-                  key={`${item.id}-${item.dateTime}`}
-                  className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left"
-                >
-                  <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800">{item.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{item.meta || `${item.date} · ${item.time}`}</p>
+              {reminder.items.map((item) => {
+                const tone = toneOf(item.group);
+                const rest = item.tag && item.meta?.startsWith(item.tag) ? item.meta.slice(item.tag.length).replace(/^ · /, '') : item.meta;
+                return (
+                  <div
+                    key={`${item.id}-${item.dateTime}`}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left ${tone.card}`}
+                  >
+                    <CalendarClock className={`mt-0.5 h-4 w-4 shrink-0 ${tone.icon}`} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800">{item.title}</p>
+                      {item.tag ? (
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                          <span className={`rounded-full px-2 py-0.5 font-semibold ${tone.tag}`}>{item.tag}</span>
+                          {rest && <span>{rest}</span>}
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-xs text-slate-500">{item.meta || `${item.date} · ${item.time}`}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <>

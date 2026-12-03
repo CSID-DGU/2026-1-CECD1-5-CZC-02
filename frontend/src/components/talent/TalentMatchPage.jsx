@@ -29,7 +29,7 @@ function RequirementPanel({ requirement }) {
   const preferred = requirement.skills.filter((skill) => !skill.required);
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-      <p className="mb-3 text-sm font-bold text-slate-700">요청에서 꺼낸 조건 <span className="font-normal text-slate-400">(규칙으로 찾음 · AI 추측 없음)</span></p>
+      <p className="mb-3 text-sm font-bold text-slate-700">요청에서 꺼낸 조건 <span className="font-normal text-slate-400">(요청 글에 적힌 것만 · 없는 조건은 비워 둠)</span></p>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
         <Condition label="필수 기술" found={required.length ? { evidence: required.map((skill) => skill.evidence).filter((v, i, a) => a.indexOf(v) === i).join(' / ') } : null}>
           {required.map((skill) => skill.name).join(' · ')}
@@ -183,7 +183,7 @@ export function TalentMatchPage() {
       <div className="mx-auto max-w-5xl text-left">
         <Link to="/talents" className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"><ArrowLeft className="h-3.5 w-3.5" /> 인력</Link>
         <h2 className="text-[22px] font-bold tracking-tight text-slate-900" style={{ fontFamily: 'var(--display)' }}>후보 추천</h2>
-        <p className="mb-4 text-sm text-slate-500">고객 요청에서 조건을 꺼내 확정된 후보 풀에서 찾아요. 점수는 규칙으로 계산하고, 누구를 낼지는 담당자가 골라요.</p>
+        <p className="mb-4 text-sm text-slate-500">고객 요청에서 조건을 꺼내 확정된 후보 풀에서 찾아요. 점수는 조건마다 정해진 점수를 더한 것이고, 누구를 낼지는 담당자가 골라요.</p>
 
         {task && (
           <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
