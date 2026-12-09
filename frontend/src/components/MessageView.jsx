@@ -265,6 +265,50 @@ function formatConflictDateTime(value) {
   return String(value).replace('T', ' ');
 }
 
+// 글 안의 "2026-12-04T00:37:36" 같은 시각을 "2026-12-04 00:37"로 바꾼다. 저장된 값은 그대로 두고 보여 줄 때만.
+function formatIsoDateTimes(value) {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  return value.replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?/g, '$1 $2');
+}
+
+// 예전에 저장된 판단 근거에는 내부 문구("Created scheduleId=5")가 붙어 있어 화면 말로 바꿔 보여 준다.
+const LEGACY_SCHEDULE_NOTES = {
+  Created: '일정을 등록했습니다',
+  Updated: '등록된 일정을 변경했습니다',
+  Canceled: '등록된 일정을 취소했습니다',
+};
+
+function formatActionReason(value) {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  return value.replace(/\b(Created|Updated|Canceled) scheduleId=\d+/g, (_, kind) => LEGACY_SCHEDULE_NOTES[kind]);
+}
+
+// 목록에 붙이는 분석 결과 표시. 분석 전이거나 실패·거절한 분석이면 붙이지 않는다.
+const LIST_ANALYSIS_BADGES = {
+  SALES_ACTIVITY: { label: '영업', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  NON_BUSINESS: { label: '업무 외', className: 'bg-gray-100 text-gray-600 border-gray-200' },
+  UNKNOWN: { label: '확인 필요', className: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
+};
+
+function ListAnalysisBadge({ item }) {
+  if (item.direction === 'SENT' || !item.analysisBusinessType || !['ANALYZED', 'APPROVED'].includes(item.analysisStatus)) {
+    return null;
+  }
+
+  const badge = LIST_ANALYSIS_BADGES[item.analysisBusinessType] || LIST_ANALYSIS_BADGES.UNKNOWN;
+  return (
+    <span className={`whitespace-nowrap text-[11px] font-medium px-1.5 py-0.5 rounded-full border ${badge.className}`}>
+      {badge.label}
+    </span>
+  );
+}
+
 function formatScheduleConflictMessage(conflict) {
   if (!conflict) {
     return '등록 전 일정 충돌을 확인해야 합니다.';
@@ -330,7 +374,7 @@ function toAnalysisForm(analysis) {
     productName: analysis.productName || '',
     amount: analysis.amount ?? '',
     actionType: analysis.actionType || 'UNKNOWN',
-    actionReason: analysis.actionReason || '',
+    actionReason: formatActionReason(analysis.actionReason || ''),
     targetScheduleTitle: analysis.targetScheduleTitle || '',
     businessType: analysis.businessType || 'UNKNOWN',
   };
@@ -556,12 +600,27 @@ export function MessageView() {
         ]);
 
         if (ignore) return;
+        const latestAnalyses = latestAnalysisOnly(analyses);
         setSelectedSourceDetail(sourceDetail);
-        setSourceAnalyses(latestAnalysisOnly(analyses));
+        setSourceAnalyses(latestAnalyses);
         setSalesmapRecordsByAnalysisId({});
         setSalesmapActionByAnalysisId({});
         setAnalysisActionMessage('');
         setSourceDetailMessage('');
+
+        // 예전에 일정을 등록·변경·취소한 결과도 메일을 다시 열었을 때 보이게 한다.
+        const latestAnalysisId = latestAnalyses[0]?.analysisId;
+        if (latestAnalysisId) {
+          getSalesmapRecordsByAnalysis(latestAnalysisId)
+            .then((records) => {
+              if (!ignore && Array.isArray(records) && records.length > 0) {
+                setSalesmapRecordsByAnalysisId((prev) => ({ ...prev, [latestAnalysisId]: records }));
+              }
+            })
+            .catch(() => {
+              // 등록 결과를 못 불러와도 메일과 분석 결과는 그대로 보여 준다.
+            });
+        }
       } catch (error) {
         console.error('Failed to fetch source detail or analyses:', {
           sourceId: selectedSourceId,
@@ -651,6 +710,7 @@ export function MessageView() {
         ? await createGroupAnalysis(payload)
         : await createAnalysis(payload);
 
+      fetchSources();
       if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([createdAnalysis]);
       setSalesmapRecordsByAnalysisId({});
@@ -764,6 +824,7 @@ export function MessageView() {
     try {
       const sourceId = selectedSourceId;
       const rejected = await rejectAnalysis(analysisId);
+      fetchSources();
       if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([rejected]);
       setAnalysisActionMessage('AI 분석 결과를 거절했습니다.');
@@ -777,6 +838,7 @@ export function MessageView() {
     try {
       const sourceId = selectedSourceId;
       const updatedAnalysis = await updateAnalysis(analysisId, payload);
+      fetchSources();
       if (openSourceId.current !== sourceId) return;
       setSourceAnalyses([updatedAnalysis]);
       setAnalysisActionMessage('수정한 AI 분석 결과가 저장되었습니다.');
@@ -852,6 +914,7 @@ export function MessageView() {
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm text-gray-800 truncate">{item.title}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <ListAnalysisBadge item={item} />
                       <span
                         className={`whitespace-nowrap text-[11px] font-medium px-1.5 py-0.5 rounded-full border ${
                           item.direction === 'SENT'
@@ -1238,7 +1301,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
         <>
           <AnalysisField label="분석 요약" value={getDisplayAnalysisValue(analysis, 'summary')} strong />
           <AnalysisField label="다음 행동" value={getDisplayAnalysisValue(analysis, 'followUpAction')} />
-          <AnalysisField label="일정 정보" value={getDisplayAnalysisValue(analysis, 'scheduleText')} />
+          <AnalysisField label="일정 정보" value={formatIsoDateTimes(getDisplayAnalysisValue(analysis, 'scheduleText'))} />
           <AnalysisField label="참석자" value={getDisplayAnalysisValue(analysis, 'attendees')} />
           <AnalysisField label="고객사" value={getDisplayAnalysisValue(analysis, 'customerName')} />
           <AnalysisField label="제품" value={getDisplayAnalysisValue(analysis, 'productName')} />
@@ -1246,7 +1309,7 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
           <AnalysisField label="메일 분류" value={`${formatBusinessType(analysis.businessType)} (${formatBusinessScore(analysis.businessRelevanceScore)})`} alreadyFormatted />
           <AnalysisField label="분류 근거" value={analysis.businessReason} />
           <AnalysisField label="처리 유형" value={formatActionType(getDisplayActionType(analysis))} alreadyFormatted />
-          <AnalysisField label="판단 근거" value={getDisplayAnalysisValue(analysis, 'actionReason')} />
+          <AnalysisField label="판단 근거" value={formatActionReason(getDisplayAnalysisValue(analysis, 'actionReason'))} />
           <AnalysisField label="대상 일정명" value={getDisplayAnalysisValue(analysis, 'targetScheduleTitle')} />
           <AnalysisField label="분석 엔진" value={formatAnalysisEngine(analysis)} alreadyFormatted />
         </>
@@ -1402,13 +1465,16 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
                   </span>
                 </div>
                 <div className="mt-2 grid gap-1 text-left text-xs text-gray-700">
-                  <p>
-                    <span className="text-gray-500">연동 ID</span>
-                    <span className="ml-2 font-medium break-words">{formatEmpty(record.externalRecordId)}</span>
-                  </p>
+                  {/* 연습용 연동(mock)이 만든 번호는 내부 값이라 보여 주지 않는다. */}
+                  {record.externalRecordId && !String(record.externalRecordId).startsWith('mock-') && (
+                    <p>
+                      <span className="text-gray-500">Salesmap 기록 번호</span>
+                      <span className="ml-2 font-medium break-words">{record.externalRecordId}</span>
+                    </p>
+                  )}
                   <p>
                     <span className="text-gray-500">처리 시간</span>
-                    <span className="ml-2 font-medium">{formatEmpty(record.registeredAt)}</span>
+                    <span className="ml-2 font-medium">{formatEmpty(formatIsoDateTimes(record.registeredAt))}</span>
                   </p>
                 </div>
               </div>
