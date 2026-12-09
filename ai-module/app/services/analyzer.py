@@ -104,6 +104,9 @@ NON_BUSINESS_SENDERS = (
 )
 
 
+NON_BUSINESS_SUMMARY = "영업 활동과 관련 없는 일반 메일"
+
+
 def analyze_schedule(
     message: str,
     messages: Optional[List[MessageItem]] = None,
@@ -171,6 +174,9 @@ async def analyze_message(
         action_type,
     )
     action_type, action_reason = apply_reschedule_request_guard(action_type, action_reason, text)
+    if business_type == "NON_BUSINESS":
+        # 결제·배송 알림에 적힌 금액은 거래 금액이 아니다.
+        amount = None
 
     target_schedule = None
     if action_type in {"UPDATE", "CANCEL", "CONFIRM"}:
@@ -193,7 +199,10 @@ async def analyze_message(
         )
 
     rule_result = AnalysisResultSchema(
-        summary=build_summary(action_type, schedule_response, text, customer_name, product_name, amount, attendees),
+        summary=(
+            NON_BUSINESS_SUMMARY if business_type == "NON_BUSINESS"
+            else build_summary(action_type, schedule_response, text, customer_name, product_name, amount, attendees)
+        ),
         customer_name=customer_name,
         contact_person=first_contact(attendees),
         product_name=product_name,
@@ -253,7 +262,12 @@ def enhance_with_llm(
         return copy_analysis_result(rule_result, llm_provider="rule", llm_fallback_reason=str(exception))
 
     try:
-        merged_result = merge_llm_patch(rule_result, patch.data, text)
+        merged_result = merge_llm_patch(
+            rule_result,
+            patch.data,
+            text,
+            known_customer_names=[item.customerName for item in recent_sender_analyses if item.customerName],
+        )
         corrected = apply_precision_action_corrections(text, merged_result, rule_result)
     except Exception as exception:
         print(f"[AI_ENGINE] LLM patch merge failed. reason={exception}")
@@ -305,22 +319,39 @@ def resolve_schedule_title(
     return fallback
 
 
-def merge_llm_patch(rule_result: AnalysisResultSchema, patch: Dict[str, Any], text: str = "") -> AnalysisResultSchema:
+def merge_llm_patch(
+    rule_result: AnalysisResultSchema,
+    patch: Dict[str, Any],
+    text: str = "",
+    known_customer_names: Optional[List[str]] = None,
+) -> AnalysisResultSchema:
     """LLM은 의미 필드(고객사/제품/담당자/참석자/제목/요약)만 보정한다.
 
     액션 분류, 날짜/시간, 금액, businessType 같은 구조적 필드는 규칙이 더 안정적이므로
     규칙 결과를 그대로 유지하고 LLM이 덮어쓰지 못하게 한다.
+
+    LLM이 낸 고객사·사람 이름은 메일 원문에 있을 때만 받는다. 지시문 예시의 이름을 그대로 내거나
+    사람 이름을 고객사 칸에 넣는 일이 있어서다. 고객사는 같은 발신자의 이전 분석(known_customer_names)에
+    있는 이름도 받는다. text가 비어 있으면 확인할 원문이 없으므로 그대로 받는다.
     """
     attendees = patch.get("attendees")
     if not isinstance(attendees, list):
         attendees = rule_result.attendees or []
     attendees = dedupe([str(item).strip() for item in attendees if item and str(item).strip()])
+    attendees = [name for name in attendees if appears_in_text(name, text)]
     if not attendees:
         attendees = rule_result.attendees or []
 
-    customer_name = text_or_none(patch.get("customerName")) or rule_result.customer_name
+    llm_contact = text_or_none(patch.get("contactName"))
+    if llm_contact and not appears_in_text(llm_contact, text):
+        llm_contact = None
+    llm_customer = text_or_none(patch.get("customerName"))
+    if llm_customer and not is_grounded_customer(llm_customer, text, known_customer_names or [], [llm_contact, *attendees]):
+        llm_customer = None
+
+    customer_name = llm_customer or rule_result.customer_name
     product_name = text_or_none(patch.get("productName")) or rule_result.product_name
-    contact_person = text_or_none(patch.get("contactName")) or first_contact(attendees) or rule_result.contact_person
+    contact_person = llm_contact or first_contact(attendees) or rule_result.contact_person
 
     # 일정: 규칙이 뽑은 날짜/시간은 유지하고, LLM이 뽑은 제목·참석자만 반영한다.
     schedule = rule_result.schedule
@@ -405,6 +436,27 @@ def build_llm_schedule(
 
 # LLM(특히 소형 모델)이 값 대신 문자열로 뱉는 무효 토큰. 이런 값은 기억 fallback이 동작하도록 None 처리한다.
 _NULL_TOKENS = {"null", "none", "n/a", "na", "nil", "undefined", "-", "없음", "해당 없음"}
+
+
+def compact_text(value: Optional[str]) -> str:
+    return re.sub(r"\s+", "", value or "").lower()
+
+
+def appears_in_text(value: str, text: str) -> bool:
+    """값이 원문에 글자 그대로 있는지 (공백·대소문자 차이만 허용). 원문이 없으면 확인할 수 없으므로 True."""
+    if not text:
+        return True
+    return bool(compact_text(value)) and compact_text(value) in compact_text(text)
+
+
+def is_grounded_customer(value: str, text: str, known_customer_names: List[str], person_names: List[Optional[str]]) -> bool:
+    """LLM이 낸 고객사가 믿을 만한지: 사람 이름이 아니고, 원문이나 같은 발신자의 이전 분석에 있어야 한다."""
+    if not text:
+        return True
+    key = compact_text(value)
+    if not key or key in {compact_text(name) for name in person_names if name}:
+        return False
+    return key in compact_text(text) or key in {compact_text(name) for name in known_customer_names}
 
 
 def text_or_none(value: Any) -> Optional[str]:
@@ -806,7 +858,33 @@ def extract_customer(text: str) -> Optional[str]:
             value = clean_company_name(clean_entity(strip_date_time_prefix(match.group(1))))
             if is_valid_customer(value):
                 return value
-    return None
+    return extract_customer_from_greeting(text)
+
+
+GREETING_TITLES = "사원|주임|대리|과장|차장|부장|팀장|실장|이사|상무|전무|대표|책임|선임|수석|매니저|파트장|본부장|센터장|프로"
+# 인사말에서 회사명을 뽑는다. 회사 뒤에 부서나 직함이 함께 적힌 경우만 본다 (추측하지 않기 위해):
+#   "안녕하세요. 가상정밀 생산기술팀 이샘플 책임입니다" → 가상정밀 / "안녕하세요, 가상물류 김예시 부장입니다" → 가상물류
+#   "안녕하세요, 이샘플입니다"·"안녕하세요. 김예시 부장입니다"는 회사가 없으므로 뽑지 않는다.
+GREETING_COMPANY_PATTERN = re.compile(
+    r"안녕하세요[.,!]?\s*(?:저는\s+)?([가-힣A-Za-z0-9&()㈜]{2,20})\s+"
+    rf"(?!(?:{GREETING_TITLES})(?:입니다|\s))"
+    r"(?:"
+    rf"[가-힣A-Za-z0-9·]{{1,15}}(?:팀|부|부서|실|본부|센터|그룹|파트)\s+[가-힣]{{2,4}}(?:\s*(?:{GREETING_TITLES}))?"
+    rf"|[가-힣]{{2,4}}\s*(?:{GREETING_TITLES})"
+    r")입니다"
+)
+GREETING_NOT_COMPANY = {"저는", "저희", "저희는", "제가", "이번", "오늘", "항상", "먼저"}
+GREETING_NOT_COMPANY_ENDINGS = ("팀", "부서", "실", "본부", "파트", "사업부", "던", "드린", "하는", "있는", "에서", "으로")
+
+
+def extract_customer_from_greeting(text: str) -> Optional[str]:
+    match = GREETING_COMPANY_PATTERN.search(text)
+    if not match:
+        return None
+    value = clean_company_name(clean_entity(match.group(1)))
+    if value in GREETING_NOT_COMPANY or value.endswith(GREETING_NOT_COMPANY_ENDINGS):
+        return None
+    return value if is_valid_customer(value) else None
 
 
 def extract_product(text: str) -> Optional[str]:
@@ -1164,7 +1242,7 @@ def apply_final_safety_guards(
     if is_strong_non_business_email(text):
         return copy_analysis_result(
             result,
-            summary="영업 활동과 관련 없는 일반 메일",
+            summary=NON_BUSINESS_SUMMARY,
             customer_name=None,
             contact_person=None,
             product_name=None,

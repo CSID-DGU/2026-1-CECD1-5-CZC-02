@@ -30,6 +30,9 @@ function Evidence({ item, onShow }) {
   );
 }
 
+// 수정 기록에 남는 칸 이름(백엔드 TalentEdits) → 화면에 보이는 이름
+const EDIT_FIELD_LABELS = { name: '이름', birthYear: '생년', grade: '등급', skills: '기술', industries: '산업', status: '이력서' };
+
 function Row({ label, children }) {
   return (
     <div className="grid grid-cols-[88px_1fr] items-start gap-2 border-b border-slate-50 py-2">
@@ -317,7 +320,7 @@ export function TalentReviewPage() {
                   <div className="mb-1 text-xs font-semibold text-slate-500">수정 기록</div>
                   <ul className="space-y-0.5 text-[11px] text-slate-500">
                     {detail.edits.map((edit) => (
-                      <li key={edit.revisionId}>{edit.decidedAt?.replace('T', ' ')} · {edit.fieldName} · {edit.action === 'ACCEPTED' ? '확정' : '고침'}</li>
+                      <li key={edit.revisionId}>{edit.decidedAt?.replace('T', ' ').slice(0, 16)} · {EDIT_FIELD_LABELS[edit.fieldName] || edit.fieldName} · {edit.action === 'ACCEPTED' ? '확정' : '고침'}</li>
                     ))}
                   </ul>
                 </div>

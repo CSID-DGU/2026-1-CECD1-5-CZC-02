@@ -1,5 +1,7 @@
 package com.salesmap.backend.source.service;
 
+import com.salesmap.backend.analysis.entity.Analysis;
+import com.salesmap.backend.analysis.repository.AnalysisRepository;
 import com.salesmap.backend.integration.entity.Integration;
 import com.salesmap.backend.integration.repository.IntegrationRepository;
 import com.salesmap.backend.source.dto.SourceCreateRequest;
@@ -17,7 +19,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 @Service
@@ -26,15 +30,18 @@ public class SourceService {
     private final SourceRepository sourceRepository;
     private final UserRepository userRepository;
     private final IntegrationRepository integrationRepository;
+    private final AnalysisRepository analysisRepository;
 
     public SourceService(
             SourceRepository sourceRepository,
             UserRepository userRepository,
-            IntegrationRepository integrationRepository
+            IntegrationRepository integrationRepository,
+            AnalysisRepository analysisRepository
     ) {
         this.sourceRepository = sourceRepository;
         this.userRepository = userRepository;
         this.integrationRepository = integrationRepository;
+        this.analysisRepository = analysisRepository;
     }
 
     @Transactional
@@ -127,14 +134,56 @@ public class SourceService {
         );
 
         // 메일함 목록은 메일만. 미팅 메모(MEETING_NOTE) 원본은 회의록 화면에서 본다.
-        return sourceRepository.findByUserIdAndSourceTypeAndStatusNot(
+        List<Source> sources = sourceRepository.findByUserIdAndSourceTypeAndStatusNot(
                         authenticatedUserId,
                         SourceType.EMAIL,
                         SourceStatus.DELETED,
                         pageRequest
-                ).stream()
-                .map(SourceResponse::from)
+                ).getContent();
+        Map<Long, Analysis> latestAnalyses = latestAnalysisBySource(sources);
+
+        return sources.stream()
+                .map(source -> SourceResponse.from(source, latestAnalyses.get(source.getId())))
                 .toList();
+    }
+
+    /**
+     * 목록의 메일마다 가장 최근 분석을 한 번의 조회로 찾는다 (목록에 영업/업무 외 표시용).
+     * 묶음(스레드) 분석은 메일 한 통에만 붙으므로, 자기 분석이 없는 메일은 같은 묶음의 최근 분석을 쓴다.
+     */
+    private Map<Long, Analysis> latestAnalysisBySource(List<Source> sources) {
+        Map<Long, Analysis> latest = new HashMap<>();
+        if (sources.isEmpty()) {
+            return latest;
+        }
+
+        Map<Long, Long> groupIdBySourceId = new HashMap<>();
+        for (Source source : sources) {
+            if (source.getSourceGroup() != null) {
+                groupIdBySourceId.put(source.getId(), source.getSourceGroup().getId());
+            }
+        }
+
+        Map<Long, Analysis> latestByGroup = new HashMap<>();
+        for (Analysis analysis : analysisRepository.findBySourceIdIn(sources.stream().map(Source::getId).toList())) {
+            Long sourceId = analysis.getSource().getId();
+            latest.merge(sourceId, analysis, SourceService::newer);
+            Long groupId = groupIdBySourceId.get(sourceId);
+            if (groupId != null) {
+                latestByGroup.merge(groupId, analysis, SourceService::newer);
+            }
+        }
+        groupIdBySourceId.forEach((sourceId, groupId) -> {
+            Analysis groupAnalysis = latestByGroup.get(groupId);
+            if (groupAnalysis != null) {
+                latest.putIfAbsent(sourceId, groupAnalysis);
+            }
+        });
+        return latest;
+    }
+
+    private static Analysis newer(Analysis left, Analysis right) {
+        return right.getId() > left.getId() ? right : left;
     }
 
     private int normalizePage(int page) {

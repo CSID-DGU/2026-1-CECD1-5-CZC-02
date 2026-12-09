@@ -166,7 +166,8 @@ export function TodayPage() {
     <div className="h-full overflow-y-auto p-6 text-left">
       <div className="mx-auto max-w-6xl space-y-5">
         {notice && (
-          <p role="status" className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${notice.error ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
+          // 목록 아래쪽에서 완료를 눌러도 "되돌리기"가 보이도록 화면 위에 붙여 둔다.
+          <p role="status" className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-md ${notice.error ? 'border-red-200 bg-red-50 text-red-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
             <span>{notice.text}</span>
             <span className="flex shrink-0 gap-3 font-semibold">
               {notice.undo && <button type="button" disabled={completing} onClick={() => undo(notice.undo)} className="hover:underline">되돌리기</button>}

@@ -75,6 +75,7 @@ def build_meeting_note(request: MinutesRequest) -> MinutesResult:
     dropped: List[Dict[str, Any]] = []
     if full:
         fields = {name: clean_items(data.get(name), source, name, dropped) for name in FIELD_NAMES}
+        move_attendee_info_out_of_commitments(fields)
         fields["discussion"] = drop_discussion_repeats(fields, dropped)
         note = assemble(base, fields, None, generated_by="LLM", llm_model=response.model)
     else:
@@ -204,6 +205,40 @@ def drop_discussion_repeats(fields: Dict[str, List[Dict[str, str]]], dropped: Li
     return kept
 
 
+ATTENDEE_INFO = re.compile(r"참석자|참석\s*인원")
+PROMISE_MARKERS = re.compile(r"겠습니다|겠음|기로|예정|보내|송부|전달|공유|회신|준비|까지")
+
+
+def move_attendee_info_out_of_commitments(fields: Dict[str, List[Dict[str, str]]]) -> None:
+    """참석자 안내("참석자는 저와 최샘플 대리 두 명입니다")는 약속이 아니다. commitments에 들어오면 discussion으로 옮긴다.
+
+    약속에 두면 할 일 초안으로 만들어져 사람이 일일이 취소해야 한다. 근거에 약속 표현("~하겠습니다", "~까지")이
+    함께 있으면 약속일 수 있으므로 그대로 둔다. 내용을 버리지는 않는다.
+    """
+    kept = []
+    for item in fields["commitments"]:
+        if ATTENDEE_INFO.search(item["evidence"]) and not PROMISE_MARKERS.search(item["evidence"]):
+            text = re.sub(r"\s*\(고객 측\)\s*$", "", item["text"]).strip() or item["text"]
+            if all(compact(other["evidence"]) != compact(item["evidence"]) for other in fields["discussion"]):
+                fields["discussion"].append({"text": text, "evidence": item["evidence"]})
+        else:
+            kept.append(item)
+    fields["commitments"] = kept
+
+
+def match_raw_person(name: str, raw_by_name: Dict[str, Dict[str, Any]]) -> Optional[str]:
+    """만난 사람 이름에 맞는 LLM 답의 키. 글자가 같으면 그것, 아니면 직함만 다른 하나("김예시" ↔ "김예시 부장").
+
+    메모에 "김예시 부장:"처럼 적으면 LLM이 직함을 붙여 답해서, 글자가 같은 것만 받으면 칸이 통째로 비었다.
+    앞부분이 같은 답이 둘 이상이면 누구 것인지 알 수 없으므로 고르지 않는다.
+    """
+    key = compact(name)
+    if key in raw_by_name:
+        return key
+    close = [raw_key for raw_key in raw_by_name if raw_key.startswith(key) or key.startswith(raw_key)]
+    return close[0] if len(close) == 1 else None
+
+
 def clean_per_person(raw_people: Any, source: str, participants: List[Dict[str, Any]],
                      dropped: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """사람별 3칸. 만난 사람 순서대로 만들고, 목록에 없는 사람의 칸은 버린다 (목록이 비었으면 원문에 이름이 있는 사람만)."""
@@ -215,7 +250,8 @@ def clean_per_person(raw_people: Any, source: str, participants: List[Dict[str, 
     people = [(p["displayName"], p["personId"]) for p in participants]
     if not people:
         people = [(raw["displayName"].strip(), None) for key, raw in raw_by_name.items() if key in compact(source)]
-    known = {compact(name) for name, _ in people}
+    matched = {name: match_raw_person(name, raw_by_name) for name, _ in people}
+    known = {key for key in matched.values() if key}
     for key, raw in raw_by_name.items():
         if key not in known:
             for slot in PER_PERSON_FIELDS:
@@ -224,7 +260,7 @@ def clean_per_person(raw_people: Any, source: str, participants: List[Dict[str, 
 
     result = []
     for name, person_id in people:
-        raw = raw_by_name.get(compact(name), {})
+        raw = raw_by_name.get(matched[name], {}) if matched[name] else {}
         entry: Dict[str, Any] = {"displayName": name, "personId": person_id}
         for slot in PER_PERSON_FIELDS:
             entry[slot] = None

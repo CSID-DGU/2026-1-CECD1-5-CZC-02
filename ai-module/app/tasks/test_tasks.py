@@ -186,3 +186,16 @@ def test_minutes_gold_outputs_follow_contract(path):
 ])
 def test_reviewed_domain_keywords_and_negative_boundaries(text, expected):
     assert classify_task(text)[0] == expected
+
+
+def test_due_date_falls_back_to_evidence_when_summary_drops_it(note):
+    """LLM이 요약에서 날짜를 빼도("설명서 전달") 근거 문장의 기한을 쓴다."""
+    note["fields"]["commitments"] = [
+        {"text": "연동 설명서 전달", "evidence": "연동 설명서는 10월 20일까지 보내드리기로 함"},
+        {"text": "견적서 10월 16일까지 송부", "evidence": "견적서는 10월 16일, 늦어도 10월 19일까지 보내드리기로 함"},
+        {"text": "도입 사례 정리", "evidence": "검토 후 10월 22일쯤 도입 사례 보내드리기로"},
+        {"text": "보안 체크리스트 공유 (고객 측)", "evidence": "체크리스트는 10월 21일까지 주신다고 함"},
+    ]
+    note["fields"]["nextContact"] = []
+    tasks = extract_tasks(note)
+    assert [task["dueDate"] for task in tasks] == ["2026-10-20", "2026-10-16", None, None]
