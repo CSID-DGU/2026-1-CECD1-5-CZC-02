@@ -310,13 +310,14 @@ public class Analysis extends BaseEntity {
     public void linkCreatedSchedule(Long scheduleId, String scheduleTitle) {
         this.targetScheduleId = scheduleId;
         this.targetScheduleTitle = scheduleTitle;
-        this.actionReason = appendActionReason(this.actionReason, "Created scheduleId=" + scheduleId);
+        this.actionReason = appendActionReason(this.actionReason, "일정을 등록했습니다");
     }
 
+    /** actionResult: 판단 근거 끝에 붙어 화면에 그대로 보이는 말. 내부 번호는 넣지 않는다. */
     public void linkTargetSchedule(Long scheduleId, String scheduleTitle, String actionResult) {
         this.targetScheduleId = scheduleId;
         this.targetScheduleTitle = scheduleTitle;
-        this.actionReason = appendActionReason(this.actionReason, actionResult + " scheduleId=" + scheduleId);
+        this.actionReason = appendActionReason(this.actionReason, actionResult);
     }
 
     private String appendActionReason(String currentReason, String reasonToAppend) {

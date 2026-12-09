@@ -151,6 +151,14 @@ Query:
 | `page` | `0` | 페이지 번호 |
 | `size` | `10` | 페이지 크기. 프론트 메일 목록은 `size=30`으로 요청 |
 
+목록의 메일마다 가장 최근 분석 결과 3칸이 함께 옵니다 (메일함 목록의 "영업 / 업무 외 / 확인 필요" 표시용). 분석 전이면 모두 `null`이고, 묶음(스레드) 분석은 같은 묶음의 메일에도 붙습니다.
+
+| Field | 값 |
+| --- | --- |
+| `analysisBusinessType` | `SALES_ACTIVITY` · `NON_BUSINESS` · `UNKNOWN` |
+| `analysisActionType` | `CREATE` · `UPDATE` · `CANCEL` · `CONFIRM` · `UNKNOWN` |
+| `analysisStatus` | `ANALYZED` · `APPROVED` · `REJECTED` 등 (`AnalysisStatus`) |
+
 ### GET /api/sources/{sourceId}
 
 메일 상세를 조회합니다.
