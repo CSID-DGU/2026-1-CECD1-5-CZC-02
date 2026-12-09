@@ -262,6 +262,56 @@ def test_light_mode_drops_people_not_in_attendees(monkeypatch):
     assert result.dropped_items[0]["reason"].startswith("만난 사람 목록에 없는 사람")
 
 
+def test_light_mode_matches_llm_names_that_differ_only_by_title(monkeypatch):
+    """메모에 "김예시 부장:"으로 적으면 LLM이 직함을 붙여 답한다. 만난 사람 "김예시"의 칸으로 받아야 한다."""
+    text = "가상물류 층별 인사\n김예시 부장: 배차 시스템 잘 쓰고 계심. 연동 설명서 12월 8일까지 보내드리기로 함\n최샘플 대리: 첫 인사만 드림"
+    fake_llm(monkeypatch, {"perPerson": [
+        {"displayName": "김예시 부장", "status": item("배차 시스템 사용 중", "배차 시스템 잘 쓰고 계심."),
+         "request": None, "followUp": item("연동 설명서 전달", "연동 설명서 12월 8일까지 보내드리기로 함")},
+        {"displayName": "최샘플", "status": item("첫 인사", "첫 인사만 드림"), "request": None, "followUp": None},
+    ]})
+
+    result = build_meeting_note(request_for(text=text, attendees=["김예시", "최샘플 대리"]))
+
+    note = result.note
+    assert_valid(note)
+    assert note["mode"] == "LIGHT"
+    assert [p["displayName"] for p in note["perPerson"]] == ["김예시", "최샘플 대리"]  # 이름은 사용자가 적은 그대로
+    assert note["perPerson"][0]["followUp"]["text"] == "연동 설명서 전달"
+    assert note["perPerson"][1]["status"]["text"] == "첫 인사"
+    assert result.dropped_items == []
+
+
+def test_light_mode_does_not_guess_between_two_similar_names(monkeypatch):
+    text = "층별 인사\n김예시 부장: 잘 쓰고 계심\n김예시 부장님 팀 이예시 연구원: 첫 인사만 드림"
+    fake_llm(monkeypatch, {"perPerson": [
+        {"displayName": "김예시 부장", "status": item("잘 사용 중", "잘 쓰고 계심"), "request": None, "followUp": None},
+        {"displayName": "김예시 부장님", "status": item("첫 인사", "첫 인사만 드림"), "request": None, "followUp": None},
+    ]})
+
+    note = build_meeting_note(request_for(text=text, attendees=["김예시", "이예시 연구원"], mode="LIGHT")).note
+
+    assert note["perPerson"][0]["status"] is None  # "김예시"로 시작하는 답이 둘이라 고르지 않는다
+
+
+def test_attendee_info_is_not_a_commitment(monkeypatch):
+    """참석자 안내가 약속에 들어가면 할 일로 만들어진다. 약속 표현이 없으면 discussion으로 옮긴다."""
+    text = ("12월 14일 오후 3시에 온라인으로 데모 미팅 가능하실까요?\n저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다.\n"
+            "참석자 명단은 이번 주 금요일까지 보내드리겠습니다.")
+    fake_llm(monkeypatch, full_output(
+        commitments=[item("참석자: 윤예시 과장, 오가상 대리 두 명 (고객 측)", "저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다."),
+                     item("참석자 명단 금요일까지 송부 (고객 측)", "참석자 명단은 이번 주 금요일까지 보내드리겠습니다.")],
+        nextContact=[item("12월 14일 오후 3시 온라인 데모 미팅", "12월 14일 오후 3시에 온라인으로 데모 미팅 가능하실까요?")],
+    ))
+
+    note = build_meeting_note(request_for(text=text)).note
+
+    assert_valid(note)
+    assert [entry["text"] for entry in note["fields"]["commitments"]] == ["참석자 명단 금요일까지 송부 (고객 측)"]
+    assert note["fields"]["discussion"] == [
+        {"text": "참석자: 윤예시 과장, 오가상 대리 두 명", "evidence": "저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다."}]
+
+
 def test_email_source_drops_quote_and_signature(monkeypatch):
     mail = """부장님, 견적서 오늘 중으로 보내드리겠습니다.
 
