@@ -53,7 +53,7 @@ function TaskRow({ task, today, onComplete, completing, onRegistered }) {
             {task.meeting && <Link to={`/briefing/preparation/${task.taskId}`} className="text-blue-600 hover:underline">준비 브리핑</Link>}
             {['PROPOSAL_SUBMISSION', 'SOURCING_START'].includes(task.taskType)
               && <Link to={`/talents/match/${task.taskId}`} className="text-blue-600 hover:underline">후보 추천</Link>}
-            {task.meetingAt && <span className={task.onCalendar ? 'text-emerald-700' : 'text-amber-700'}>{task.onCalendar ? '캘린더' : '앱 일정'} {shortDate(task.meetingAt.slice(0, 10))} {task.meetingAt.slice(11, 16)}</span>}
+            {task.meetingAt && <span className={task.onCalendar ? 'text-emerald-700' : 'text-slate-600'}>{task.onCalendar ? '캘린더' : '앱 일정'} {shortDate(task.meetingAt.slice(0, 10))} {task.meetingAt.slice(11, 16)}</span>}
             {!task.onCalendar && <button type="button" onClick={() => setRegistering((value) => !value)} aria-expanded={registering} className="text-blue-600 hover:underline">{task.meetingAt ? '캘린더에 다시 등록' : '캘린더에 등록'}</button>}
           </div>
           {registering && !task.onCalendar && <TaskCalendarRegistrationButton taskId={task.taskId} dueDate={task.dueDate} onRegistered={onRegistered} />}

@@ -11,7 +11,7 @@ import { taskTypeLabel } from './taskTypeLabel';
 function scheduleText(task) {
   if (!task.meetingAt) return null;
   const when = `${shortDate(task.meetingAt.slice(0, 10))} ${task.meetingAt.slice(11, 16)}`;
-  return task.onCalendar ? `캘린더에 등록됨 · ${when}` : `앱 일정만 저장됨 · ${when}`;
+  return task.onCalendar ? `캘린더에 등록됨 · ${when}` : `앱 일정에 등록됨 · ${when}`;
 }
 
 /** 확정한 할 일을 사람이 고른 시간으로 캘린더에 올린다. 기한이 먼 할 일도 여기서 등록한다. */
@@ -44,7 +44,7 @@ export function CalendarRegistrationPage() {
                 {[task.taskType !== 'NONE' && taskTypeLabel(task.taskType), task.counterpartName || '상대방 미정',
                   task.dueDate ? `기한 ${shortDate(task.dueDate)}` : '기한 없음'].filter(Boolean).join(' · ')}
               </p>
-              {scheduleText(task) && <p className={`mt-1 text-xs font-semibold ${task.onCalendar ? 'text-emerald-700' : 'text-amber-700'}`}>{scheduleText(task)}</p>}
+              {scheduleText(task) && <p className={`mt-1 text-xs font-semibold ${task.onCalendar ? 'text-emerald-700' : 'text-slate-600'}`}>{scheduleText(task)}</p>}
               {!task.onCalendar && <TaskCalendarRegistrationButton taskId={task.taskId} dueDate={task.dueDate} onRegistered={load} />}
             </li>
           ))}

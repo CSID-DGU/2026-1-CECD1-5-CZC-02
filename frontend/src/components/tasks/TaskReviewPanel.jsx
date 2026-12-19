@@ -88,7 +88,7 @@ function TaskEditor({ task, readOnly, onSave, onSelectEvidence, selectedEvidence
       {stored && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
         {['PROPOSAL_SUBMISSION', 'SOURCING_START'].includes(task.taskType) && <a href={`/talents/match/${task.taskId}`} className="text-blue-600 hover:underline">후보 추천 보기</a>}
         {board && task.status === 'CONFIRMED' && MEETING_TASK_TYPES.includes(task.taskType) && <a href={`/briefing/preparation/${task.taskId}`} className="text-blue-600 hover:underline">미팅 준비 보기</a>}
-        {board && slot?.meetingAt && <span className={slot.onCalendar ? 'text-emerald-700' : 'text-amber-700'}>{slot.onCalendar ? '캘린더' : '앱 일정'} {slot.meetingAt.slice(5, 16).replace('-', '/').replace('T', ' ')}</span>}
+        {board && slot?.meetingAt && <span className={slot.onCalendar ? 'text-emerald-700' : 'text-slate-600'}>{slot.onCalendar ? '캘린더' : '앱 일정'} {slot.meetingAt.slice(5, 16).replace('-', '/').replace('T', ' ')}</span>}
         {board && task.status === 'CONFIRMED' && !slot?.onCalendar && <button type="button" aria-expanded={registering} onClick={() => setRegistering(value => !value)} className="text-blue-600 hover:underline">{slot?.meetingAt ? '캘린더에 다시 등록' : '캘린더에 등록'}</button>}
       </div>}
       {registering && <TaskCalendarRegistrationButton taskId={task.taskId} dueDate={task.dueDate} onRegistered={onRegistered} />}

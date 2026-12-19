@@ -17,7 +17,7 @@ export function PersonDetails({ person, nextMeeting = null }) {
     <div className="people-profile-heading">
       <span className="people-avatar" aria-hidden="true">{person.name.trim().slice(0, 1)}</span>
       <div className="people-profile-copy">
-        <div className="people-profile-name"><h2>{person.name}</h2>{person.isSynthetic && <span className="people-badge blue">가상 인물</span>}</div>
+        <div className="people-profile-name"><h2>{person.name}</h2></div>
         <p>{subtitle(person)}{person.emails?.length > 0 && <> · {person.emails.join(' · ')}</>}</p>
         {person.companyHistory?.length > 0 && <p className="people-history-summary">이전: {person.companyHistory.map(h => `${h.company}${h.title ? ` ${h.title}` : ''}${h.until ? ` (${h.until}까지)` : ''}`).join(' · ')}</p>}
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Loader2, Mic, X } from 'lucide-react';
+import { ArrowRight, Loader2, X } from 'lucide-react';
 import {
   archiveMeetingNote,
   createMeetingNoteDraft,
@@ -346,10 +346,7 @@ export function MeetingNotePage() {
             <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errorMessage}</p>
           )}
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-400">
-              <Mic className="h-3.5 w-3.5" /> 녹음 파일 첨부 · 추가 검토 중
-            </span>
+          <div className="flex justify-end">
             <button
               type="submit"
               disabled={!text.trim() || isSubmitting}

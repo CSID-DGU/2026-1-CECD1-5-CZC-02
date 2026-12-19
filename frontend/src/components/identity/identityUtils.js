@@ -35,10 +35,9 @@ export function personLabel(person) {
 
 export function registrationBody(form) {
   if (!form.name?.trim()) throw new Error('대표 이름을 입력해 주세요.');
-  if (!['true','false'].includes(form.isSynthetic)) throw new Error('데이터 유형을 선택해 주세요.');
-  return { name: form.name.trim(), company: form.company?.trim() || null,
+  return { name: form.name.trim(), company: form.company?.trim() || null, title: form.title?.trim() || null,
     emails: form.email?.trim() ? [form.email.trim()] : [], phones: form.phone?.trim() ? [form.phone.trim()] : [],
-    nameVariants: [], channels: [], companyHistory: [], isSynthetic: form.isSynthetic === 'true' };
+    nameVariants: [], channels: [], companyHistory: [], isSynthetic: false };
 }
 
 export function identityError(error) {
