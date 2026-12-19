@@ -20,10 +20,10 @@ __pycache__/
 *.pyc
 venv/
 
-# 로컬 작업물 (레포 미포함)
-project-docs/
-/demo/
-frontend_backup/
+# 실행하면서 생기는 것 (고객 정보가 들어갈 수 있다)
+/logs/
+/.run/
+/backups/
 # JVM 크래시 로그
 hs_err_pid*.log
 replay_pid*.log
