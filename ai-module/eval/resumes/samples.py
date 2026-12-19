@@ -5,7 +5,7 @@ FREE_TEXT_RESUME: 줄글 경력기술서.
 """
 from typing import Any, List, Tuple
 
-from app.resumes.fake_docx import build_docx
+from eval.resumes.fake_docx import build_docx
 
 CONT = {"vmerge": "continue"}
 

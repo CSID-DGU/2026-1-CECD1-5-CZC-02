@@ -131,24 +131,24 @@ def test_inputs_preserved_and_metadata_not_compared():
 
 
 def test_generated_cases_exercise_expected_clues():
-    persons = {p["personId"]: p for p in json.loads((ROOT / "ml/identity/data/persons.json").read_text(encoding="utf-8"))}
+    data = json.loads((Path(__file__).parent / "testdata/regression.json").read_text(encoding="utf-8"))
+    persons = {p["personId"]: p for p in data["pairPersons"]}
     seen = set()
-    for filename in ("pairs_train.json", "pairs_eval.json"):
-        for pair in json.loads((ROOT / "ml/identity/data" / filename).read_text(encoding="utf-8")):
-            # label은 검사 정답에만 사용하며 비교 함수에는 전달하지 않는다.
-            result = compare_person(pair["mentionB"], persons[pair["personIdA"]])
-            case = pair["caseType"]
-            seen.add(case)
-            if pair["label"] == 1:
-                if case in {"exact", "honorific", "english", "company_change", "missing_company"}:
-                    assert result.name.status == "MATCH"
-                if case == "company_change":
-                    assert any(path.startswith("companyHistory[") for path in result.company.matched_paths)
-                if case == "missing_company":
-                    assert result.company.status == "UNKNOWN"
-            elif case == "same_name":
+    for pair in data["pairs"]:
+        # label은 검사 정답에만 사용하며 비교 함수에는 전달하지 않는다.
+        result = compare_person(pair["mentionB"], persons[pair["personIdA"]])
+        case = pair["caseType"]
+        seen.add(case)
+        if pair["label"] == 1:
+            if case in {"exact", "honorific", "english", "company_change", "missing_company"}:
                 assert result.name.status == "MATCH"
-            elif case == "same_company":
-                assert result.company.status == "MATCH"
-                assert result.name.status == "DIFFERENT"
+            if case == "company_change":
+                assert any(path.startswith("companyHistory[") for path in result.company.matched_paths)
+            if case == "missing_company":
+                assert result.company.status == "UNKNOWN"
+        elif case == "same_name":
+            assert result.name.status == "MATCH"
+        elif case == "same_company":
+            assert result.company.status == "MATCH"
+            assert result.name.status == "DIFFERENT"
     assert {"same_name", "same_company", "company_change", "english"} <= seen

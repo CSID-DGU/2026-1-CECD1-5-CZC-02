@@ -1,7 +1,7 @@
-"""D-030: 규칙 미분류 항목만 로컬 gemma4로 보조한다."""
+"""D-030: 규칙으로 종류를 못 정한 할 일만 사내 모델로 보조한다."""
 
 from app.llm.base import LLMError, LLMRequest
-from app.llm.ollama_provider import OllamaProvider
+from app.llm.router import local_provider
 from .classifier import RULES
 
 # 모델이 올라와 있으면 5초 안팎이지만, 처음 부를 때는 올리는 데 30초를 넘는다 (2026-11-29 CPU 측정).
@@ -51,11 +51,8 @@ def suggest_task_type(text: str) -> str:
 
 
 def _ask(text: str) -> str:
-    # 공용 router를 거치지 않아 유료 API 또는 다른 과제 모델로 전환되지 않는다.
-    provider = OllamaProvider(task_models={"task_type": "gemma4:e4b"},
-                              task_think={"task_type": False},
-                              timeout_seconds=TIMEOUT_SECONDS)
-    data = provider.generate(LLMRequest(
+    # 공용 router를 거치지 않아 유료 API로 전환되지 않는다.
+    data = local_provider(timeout_seconds=TIMEOUT_SECONDS).generate(LLMRequest(
         task="task_type", system=SYSTEM, user=text, json_schema=SCHEMA,
         temperature=0, max_output_tokens=100,
     )).data

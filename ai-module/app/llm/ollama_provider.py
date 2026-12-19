@@ -5,18 +5,37 @@ import urllib.error
 import urllib.request
 from typing import Dict, Optional
 
-from app.config import (OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_MODEL_MINUTES, OLLAMA_SEED, OLLAMA_THINK,
-                        OLLAMA_THINK_MINUTES, OLLAMA_TIMEOUT_SECONDS)
+from app.config import (OLLAMA_BASE_URL, OLLAMA_CONTEXT_TOKENS, OLLAMA_MODEL, OLLAMA_MODEL_MINUTES,
+                        OLLAMA_MODEL_RESUME, OLLAMA_MODEL_TASK_TYPE, OLLAMA_SEED, OLLAMA_THINK, OLLAMA_THINK_MINUTES,
+                        OLLAMA_TIMEOUT_SECONDS)
 from app.llm.base import LLMError, LLMRequest, LLMResponse, parse_json_object
 
 
+# Ollama 기본 문맥 길이(4096)를 넘으면 모델에 따라 앞부분(지시문)을 말없이 버리거나 요청을 거절한다.
+# 길이가 바뀔 때마다 모델을 다시 올리므로 보통 요청은 모두 OLLAMA_CONTEXT_TOKENS로 부르고, 긴 원문만 늘린다
+TOKENS_PER_CHAR = 0.7   # 한글 메모 실측 0.56~0.65 (qwen2.5, gemma4)
+LONG_CONTEXT_TOKENS = (16384, 32768)
+
+
 def default_task_models() -> Dict[str, str]:
-    """과제별 모델 (D-029). 비어 있는 과제는 기본 모델을 쓴다."""
-    return {"minutes": OLLAMA_MODEL_MINUTES} if OLLAMA_MODEL_MINUTES else {}
+    """과제별 모델 (D-029). 이력서·할 일 종류는 따로 정하지 않으면 회의록 모델을, 비어 있는 과제는 기본 모델을 쓴다."""
+    models = {
+        "minutes": OLLAMA_MODEL_MINUTES,
+        "resume": OLLAMA_MODEL_RESUME or OLLAMA_MODEL_MINUTES,
+        "task_type": OLLAMA_MODEL_TASK_TYPE or OLLAMA_MODEL_MINUTES,
+    }
+    return {task: model for task, model in models.items() if model}
 
 
 def default_task_think() -> Dict[str, bool]:
-    return {"minutes": OLLAMA_THINK_MINUTES} if OLLAMA_MODEL_MINUTES and OLLAMA_THINK_MINUTES is not None else {}
+    return {} if OLLAMA_THINK_MINUTES is None else {task: OLLAMA_THINK_MINUTES for task in default_task_models()}
+
+
+def context_tokens(prompt: str, max_output_tokens: int, base: int = OLLAMA_CONTEXT_TOKENS) -> int:
+    """입력과 출력이 모두 들어가는 문맥 길이. 가장 긴 단계로도 모자라면 그 단계로 부른다."""
+    needed = int(len(prompt) * TOKENS_PER_CHAR) + max_output_tokens
+    steps = [base, *(step for step in LONG_CONTEXT_TOKENS if step > base)]
+    return next((step for step in steps if needed <= step), steps[-1])
 
 
 class OllamaProvider:
@@ -31,7 +50,7 @@ class OllamaProvider:
         self.timeout_seconds = timeout_seconds
         self.seed = seed
         self.think = think
-        # None이면 설정값(D-029: 회의록만 gemma4). 빈 dict를 넘기면 모든 과제가 model 하나를 쓴다
+        # None이면 설정값(D-029). 빈 dict를 넘기면 모든 과제가 model 하나를 쓴다
         self.task_models = default_task_models() if task_models is None else dict(task_models)
         self.task_think = default_task_think() if task_think is None else dict(task_think)
 
@@ -48,13 +67,15 @@ class OllamaProvider:
         # Ollama는 스키마 강제가 약하므로 JSON 모드로 받고 파싱·검증은 호출부에서 한다.
         model = self.model_for(request.task)
         think = self.think_for(request.task)
+        prompt = f"{request.system}\n\n{request.user}"
         payload = {
             "model": model,
-            "prompt": f"{request.system}\n\n{request.user}",
+            "prompt": prompt,
             "stream": False,
             "options": {
                 "temperature": request.temperature,
                 "num_predict": request.max_output_tokens,
+                "num_ctx": context_tokens(prompt, request.max_output_tokens),
             },
         }
         if self.seed is not None:
@@ -77,6 +98,10 @@ class OllamaProvider:
         try:
             with urllib.request.urlopen(http_request, timeout=self.timeout_seconds) as response:
                 raw_body = response.read().decode("utf-8")
+        except urllib.error.HTTPError as exception:
+            # 모델이 없음·원문이 너무 긺처럼 Ollama가 알려 준 이유를 남긴다
+            detail = exception.read().decode("utf-8", errors="replace")[:300]
+            raise LLMError(f"Ollama returned {exception.code}: {detail}") from exception
         except (urllib.error.URLError, TimeoutError, OSError) as exception:
             raise LLMError(f"Ollama request failed: {exception}") from exception
 

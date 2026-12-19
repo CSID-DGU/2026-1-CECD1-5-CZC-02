@@ -86,13 +86,12 @@ def test_generated_mentions_remain_valid_and_idempotent():
     root = Path(__file__).resolve().parents[2]
     schema = json.loads((root.parent / "contracts/identity_resolution.schema.json").read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema["properties"]["mention"])
-    for filename in ("pairs_train.json", "pairs_eval.json"):
-        pairs = json.loads((root / "ml/identity/data" / filename).read_text(encoding="utf-8"))
-        for pair in pairs:
-            for key in ("mentionA", "mentionB"):
-                mention = pair[key]
-                original = deepcopy(mention)
-                normalized = normalize_mention(mention)
-                validator.validate(normalized)
-                assert mention == original
-                assert normalize_mention(normalized) == normalized
+    data = json.loads((Path(__file__).parent / "testdata/regression.json").read_text(encoding="utf-8"))
+    for pair in data["pairs"]:
+        for key in ("mentionA", "mentionB"):
+            mention = pair[key]
+            original = deepcopy(mention)
+            normalized = normalize_mention(mention)
+            validator.validate(normalized)
+            assert mention == original
+            assert normalize_mention(normalized) == normalized

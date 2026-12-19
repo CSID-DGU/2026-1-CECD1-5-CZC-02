@@ -1,6 +1,6 @@
 """LLM 제공자 공통 인터페이스.
 
-분석·답장 코드는 이 인터페이스만 알고, 실제로 Ollama를 쓸지 OpenAI를 쓸지는 router가 정한다.
+호출하는 코드는 이 인터페이스만 알고, 실제로 어떤 모델 서버를 쓸지는 router가 정한다.
 """
 import json
 import re
@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional, Protocol
 
 @dataclass(frozen=True)
 class LLMRequest:
-    task: str                                   # "analysis" | "reply"
+    task: str                                   # "analysis" | "reply" | "minutes" | "resume" | "task_type"
     system: str                                 # 고정 지시문 + 예시 (프롬프트 캐시 대상이므로 앞에 둔다)
     user: str                                   # 매번 바뀌는 컨텍스트 + 본문
     json_schema: Optional[Dict[str, Any]] = None

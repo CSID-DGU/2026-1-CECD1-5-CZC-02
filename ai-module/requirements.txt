@@ -1,10 +1,6 @@
-fastapi
-uvicorn[standard]
-konlpy
-pydantic
-python-dotenv
-sentence-transformers
-gliner
-openai
-pytest
-jsonschema
+# 실행에 필요한 것만. 모델은 Ollama 또는 사내 모델 서버가 돌린다
+fastapi==0.136.3
+uvicorn==0.48.0
+pydantic==2.13.4
+python-dotenv==1.2.2
+jsonschema==4.26.0

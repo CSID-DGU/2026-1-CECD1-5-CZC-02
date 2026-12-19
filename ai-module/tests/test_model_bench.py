@@ -10,8 +10,8 @@ from app.llm.base import LLMResponse
 from app.llm.router import LLMRouter
 from eval import bench, run_eval
 
-PATCH = {"customerName": "대성물류", "contactName": "김현우", "productName": None,
-         "attendees": ["김현우"], "scheduleTitle": None, "summary": "요약"}
+PATCH = {"customerName": "가상물류", "contactName": "김예시", "productName": None,
+         "attendees": ["김예시"], "scheduleTitle": None, "summary": "요약"}
 
 
 class FakeProvider:

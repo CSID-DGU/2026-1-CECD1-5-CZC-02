@@ -12,8 +12,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
-from app.config import AI_ENGINE, OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_MODEL_MINUTES, SERVER_HOST, SERVER_PORT, BACKEND_URL, EMBEDDING_CLASSIFIER_ENABLED, EMBEDDING_MODEL_NAME, GLINER_ENABLED, GLINER_MODEL_NAME
+from app.config import AI_ENGINE, LLM_PROVIDER, SERVER_HOST, SERVER_PORT
+from app.llm import get_router
 from app.routes.analyze import router as analyze_router
 from app.routes.minutes import router as minutes_router
 from app.identity.api import router as identity_router
@@ -23,18 +23,9 @@ from app.schemas.models import AiErrorResponse
 
 # FastAPI 앱 생성
 app = FastAPI(
-    title="SALESMAP AI Module",
-    description="규칙 기반 메시지 분석 및 일정 추출 AI 모듈",
+    title="SalesBreeze AI Module",
+    description="메일 분석·회의록·할 일·인물·이력서 AI 모듈",
     version="1.0.0"
-)
-
-# CORS 설정 (Backend와 통신용)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # 프로덕션에서는 구체적인 URL 지정
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 # 라우터 등록
@@ -78,24 +69,20 @@ async def root():
     }
 
 
+@app.get("/settings", include_in_schema=False)
+async def model_settings():
+    """어떤 모델을 부르는지 (모델 교체 확인용). 주소·키는 보여 주지 않는다."""
+    return {"engine": AI_ENGINE, "provider": LLM_PROVIDER, "models": used_models()}
+
+
+def used_models() -> dict:
+    provider = get_router().providers[0]
+    return {task: provider.model_for(task) for task in ("analysis", "reply", "minutes", "resume", "task_type")}
+
+
 @app.on_event("startup")
 async def startup_event():
-    """앱 시작 시"""
-    print("🚀 AI Module 시작")
-    print(f"📌 서버: http://{SERVER_HOST}:{SERVER_PORT}")
-    print(f"📌 문서: http://{SERVER_HOST}:{SERVER_PORT}/docs")
-    print(f"📌 Backend: {BACKEND_URL}")
-    print(f"📌 AI Engine: {AI_ENGINE}")
-    print(f"📌 Embedding Classifier: {EMBEDDING_CLASSIFIER_ENABLED} / {EMBEDDING_MODEL_NAME}")
-    print(f"📌 Entity Extractor: {GLINER_ENABLED} / {GLINER_MODEL_NAME}")
-    if AI_ENGINE in {"ollama", "llm", "hybrid"}:
-        print(f"📌 Ollama: {OLLAMA_BASE_URL} / {OLLAMA_MODEL} (회의록: {OLLAMA_MODEL_MINUTES or OLLAMA_MODEL})")
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """앱 종료 시"""
-    print("🛑 AI Module 종료")
+    print(f"AI Module: http://{SERVER_HOST}:{SERVER_PORT} / engine={AI_ENGINE} / provider={LLM_PROVIDER} / {used_models()}", flush=True)
 
 
 if __name__ == "__main__":
@@ -104,5 +91,5 @@ if __name__ == "__main__":
         "app.main:app",
         host=SERVER_HOST,
         port=SERVER_PORT,
-        reload=True
+        reload=False
     )

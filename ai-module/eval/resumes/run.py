@@ -21,8 +21,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.resumes import llm_extract
 from app.resumes.docx_reader import DocxError, read_docx
 from app.resumes.engine import extract_resume, schema_errors
-from app.resumes.fake_docx import build_docx
-from app.resumes.samples import FREE_TEXT_RESUME, card_resume_blocks
+from app.llm import local_provider
+from eval.resumes.fake_docx import build_docx
+from eval.resumes.samples import FREE_TEXT_RESUME, card_resume_blocks
 from eval.resumes.score import predicted, print_report, score_case, summarize
 
 DEV_CASES = Path(__file__).resolve().parent / "dev" / "cases.json"
@@ -123,11 +124,11 @@ def main() -> None:
                            if profile["format"] == "TABLE_CARD"}
 
     print(f"이력서 추출 평가 — {'실제 이력서(숫자만)' if real else '가짜 개발셋'} {len(inputs)}건, 기준일 {REFERENCE}, "
-          f"LLM 모델 {llm_extract.RESUME_MODEL}")
+          f"LLM 모델 {local_provider().model_for("resume")}")
     print_report(results)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"createdAt": datetime.now().isoformat(timespec="seconds"), "model": llm_extract.RESUME_MODEL,
+        payload = {"createdAt": datetime.now().isoformat(timespec="seconds"), "model": local_provider().model_for("resume"),
                    "split": "real" if real else "dev", "referenceDate": REFERENCE.isoformat(), "summary": results,
                    "cases": cases}
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

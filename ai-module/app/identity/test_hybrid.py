@@ -10,12 +10,9 @@ from app.identity import logistic
 from app.identity.features import compare_people
 from app.identity.hybrid import resolve_identities
 from app.identity.engine import resolve_identities as rule_resolve, validators
-from ml.identity.learned_comparison import features as training_features
 from app.main import app
-from ml.identity.fresh_validation import make_fresh
-from ml.identity.controlled_data import digest
 
-ROOT = Path(__file__).resolve().parents[2] / "ml/identity"
+DATA = Path(__file__).resolve().parent / "testdata/regression.json"
 
 
 @pytest.fixture(autouse=True)
@@ -24,20 +21,16 @@ def hybrid_mode(monkeypatch):
 
 
 def fixture():
-    frozen = json.loads((ROOT/"results/fresh_validation_v1/frozen_protocol.json").read_text(encoding="utf-8"))
-    data = make_fresh(seed=frozen["seed"])
-    assert digest(data) == frozen["datasetSha256"]
-    return data
+    """모델을 고를 때 쓴 가짜 검증 자료 중 앞 56건과 그때의 예측 (생성·학습 코드는 태그 capstone-final-2026-12-16의 ml/identity)"""
+    return json.loads(DATA.read_text(encoding="utf-8"))
 
 
-def test_runtime_features_and_responses_match_frozen_experiment():
+def test_responses_match_frozen_experiment():
     data = fixture()
-    snapshot = json.loads((ROOT/"results/fresh_validation_v1/runtime_predictions.json").read_text(encoding="utf-8"))
-    assert digest(data) == snapshot["datasetSha256"]
-    expected = {p["queryId"]: p for p in snapshot["predictions"]}
-    assert len(expected) == 56 and set(expected) == {q["queryId"] for q in data["queries"][:56]}
+    expected = {p["queryId"]: p for p in data["predictions"]}
+    assert len(expected) == 56 and set(expected) == {q["queryId"] for q in data["queries"]}
     # 전체 새 검증의 14개 유형을 포함한 앞 4그룹. 실제 엔진 응답과 저장된 실험 결과 대조.
-    for q in data["queries"][:56]:
+    for q in data["queries"]:
         before = deepcopy(q["mention"])
         result, = resolve_identities([q["mention"]], data["persons"])
         validators()[2].validate(result)
@@ -56,8 +49,6 @@ def test_runtime_features_and_responses_match_frozen_experiment():
             assert [priority(pid) for pid in actual_ids] == [priority(pid) for pid in frozen["candidateIds"]]
         if q["expected"]["kind"] == "KNOWN":
             assert set(q["expected"]["targetPersonIds"]) <= set(actual_ids)
-        for comparison in compare_people(q["mention"], data["persons"]):
-            assert logistic.features(comparison) == training_features(comparison)
 
 
 def test_actual_api_recovers_typo_without_changing_confirmation_policy():
@@ -137,23 +128,6 @@ def test_json_checksum_corruption_is_rejected():
     bundle["payload"]["threshold"] = 0.9
     with pytest.raises(ValueError):
         logistic.LogisticModel(bundle)
-
-
-@pytest.mark.parametrize("dataset", ["original", "fresh"])
-def test_exported_runtime_preserves_full_frozen_metrics(dataset):
-    from ml.identity.controlled_data import make_corpus
-    from ml.identity.controlled_experiment import evaluate, prepare
-    if dataset == "fresh":
-        data = fixture()
-        expected = json.loads((ROOT/"results/fresh_validation_v1/report.json").read_text(encoding="utf-8"))["reports"]["logistic"]["all"]
-    else:
-        source = json.loads((ROOT/"results/controlled_v1/report.json").read_text(encoding="utf-8"))
-        data = make_corpus(source["protocol"])["test"]
-        expected = next(r["test"] for r in source["runs"] if r["family"] == "logistic" and r["seed"] == 42)
-    prepared = prepare(data)
-    model = logistic.load_model()
-    scores = [[round(model.score(c), 12) for c in row["comparisons"]] for row in prepared]
-    assert evaluate(prepared, scores, model.threshold)[0] == expected
 
 
 @pytest.mark.parametrize("names", [("가상인물_파랑", "가상인물_노랑"), ("가상갑", "가상을")])

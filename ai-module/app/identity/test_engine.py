@@ -9,10 +9,31 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from app.identity.engine import has_identity_clue, resolve_identities
-from ml.identity.ambiguity import check_ambiguous_response
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT.parent / 'contracts/identity_resolution.schema.json').read_text(encoding='utf-8'))
+
+
+def check_ambiguous_response(pair, response):
+    """향후 API의 응답 채점. 후보와 이유가 있어야 하며 단일 확정/신규는 오답이다.
+
+    전체 계약 검증은 API 테스트에서 별도로 한다. 이 함수는 실험의 의미상 정답만 검사한다.
+    정답이 3명보다 많으면 3명의 가능한 후보와 추가 검색 안내를 확인한다.
+    """
+    expected = pair.get("expected", {})
+    if pair.get("label") is not None or expected.get("kind") != "AMBIGUOUS":
+        raise ValueError("AMBIGUOUS 쌍만 채점할 수 있습니다")
+    targets = set(expected["targetPersonIds"])
+    candidates = response.get("candidates", [])
+    ids = [item.get("personId") for item in candidates]
+    valid = (response.get("decision") == "CANDIDATES" and response.get("personId") is None
+             and 1 <= len(ids) <= 3 and len(ids) == len(set(ids)) and set(ids) <= targets
+             and len(ids) == min(3, len(targets))
+             and all(isinstance(item.get("reasons"), list) and item["reasons"]
+                     and all(isinstance(reason, str) and reason.strip() for reason in item["reasons"]) for item in candidates))
+    if valid and len(targets) > 3:
+        valid = any("검색" in reason for item in candidates for reason in item["reasons"])
+    return bool(valid)
 
 
 def person(number=1, **updates):
@@ -128,11 +149,9 @@ def test_more_than_three_homonyms_have_stable_order_and_direct_search_guidance()
 
 
 def test_all_64_cross_review_cases_get_candidate_sets_from_observations_only():
-    data = ROOT / 'ml/identity/data'
-    people = json.loads((data/'persons.json').read_text(encoding='utf-8'))
-    split = json.loads((data/'split.json').read_text(encoding='utf-8'))
-    people = [p for p in people if p['personId'] in split['trainPersonIds']]
-    pairs = [p for p in json.loads((data/'pairs_train.json').read_text(encoding='utf-8')) if p['label'] is None]
+    data = json.loads((Path(__file__).parent/'testdata/regression.json').read_text(encoding='utf-8'))
+    people = data['pairPersons']
+    pairs = [p for p in data['pairs'] if p['label'] is None]
     assert len(pairs) == 64
     # expected·label·출처 인물 ID는 엔진에 전달하지 않는다.
     results = resolve_identities([p['mentionB'] for p in pairs],people)

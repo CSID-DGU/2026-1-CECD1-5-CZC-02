@@ -71,19 +71,13 @@ def test_high_similarity_does_not_change_exact_match_or_candidates():
 
 
 def test_all_generated_typo_cases_have_distance_evidence_without_exact_match():
-    root = Path(__file__).resolve().parents[2]
-    persons = {p["personId"]: p for p in json.loads((root / "ml/identity/data/persons.json").read_text(encoding="utf-8"))}
-    counts = []
-    for filename in ("pairs_train.json", "pairs_eval.json"):
-        count = 0
-        for pair in json.loads((root / "ml/identity/data" / filename).read_text(encoding="utf-8")):
-            if pair["caseType"] != "typo":
-                continue
-            result = compare_person(pair["mentionB"], persons[pair["personIdA"]])
-            assert result.name.status == "DIFFERENT"
-            primary, = (s for s in result.name_similarities if s.path == "name")
-            assert primary.edit_distance == 1
-            assert 0 < primary.similarity < 1
-            count += 1
-        counts.append(count)
-    assert counts == [200, 50]
+    data = json.loads((Path(__file__).parent / "testdata/regression.json").read_text(encoding="utf-8"))
+    persons = {p["personId"]: p for p in data["pairPersons"]}
+    typos = [pair for pair in data["pairs"] if pair["caseType"] == "typo"]
+    assert typos
+    for pair in typos:
+        result = compare_person(pair["mentionB"], persons[pair["personIdA"]])
+        assert result.name.status == "DIFFERENT"
+        primary, = (s for s in result.name_similarities if s.path == "name")
+        assert primary.edit_distance == 1
+        assert 0 < primary.similarity < 1

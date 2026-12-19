@@ -1,6 +1,6 @@
-"""줄글·다른 표 양식 이력서를 로컬 LLM(Ollama)으로 읽는다.
+"""줄글·다른 표 양식 이력서를 사내에서 도는 모델로 읽는다.
 
-- 이력서는 개인정보라 **Ollama만** 부른다. 공용 router를 쓰지 않으므로 LLM_PROVIDER=openai여도 외부로 나가지 않는다.
+- 이력서는 개인정보라 **사내 모델(Ollama 또는 사내 모델 서버)만** 부른다. 공용 router를 쓰지 않으므로 LLM_PROVIDER=openai여도 OpenAI로 나가지 않는다.
 - LLM은 값과 원문 인용만 고른다. 기간은 원문 표기(periodText)를 받아 규칙(periods.py)으로 계산하고,
   기술명은 원문 표기를 받아 사전(dictionary.py)으로 통일한다.
 - 근거가 원문에 없으면 버리고, 값 글자가 원문에 없으면 null로 둔다 (지어낸 값 방지).
@@ -12,15 +12,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Callable, Dict, List, Optional
 
-from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_MODEL_MINUTES, OLLAMA_SEED, OLLAMA_THINK_MINUTES
 from app.llm.base import LLMError, LLMRequest, LLMResponse
+from app.llm.router import local_provider
 from app.minutes.engine import find_evidence
 from app.resumes.dictionary import normalize_industry, normalize_token
 from app.resumes.periods import EMPTY_PERIOD, parse_period, parse_single_month
 from app.resumes.tables import GRADES, clean_name
 
-# 이력서 모델: 비우면 회의록 모델(D-029)을 따른다. 평가 결과에 따라 바꾼다
-RESUME_MODEL = os.getenv("OLLAMA_MODEL_RESUME", "").strip() or OLLAMA_MODEL_MINUTES or OLLAMA_MODEL
 RESUME_TIMEOUT_SECONDS = float(os.getenv("OLLAMA_TIMEOUT_SECONDS_RESUME", "300"))
 CHUNK_CHARS = int(os.getenv("RESUME_LLM_CHUNK_CHARS", "2500"))
 MAX_CHUNKS = int(os.getenv("RESUME_LLM_MAX_CHUNKS", "8"))
@@ -76,13 +74,8 @@ class LlmResult:
     calls: int = 0
 
 
-def ollama_generate(request: LLMRequest) -> LLMResponse:
-    from app.llm.ollama_provider import OllamaProvider
-
-    think = OLLAMA_THINK_MINUTES if RESUME_MODEL.startswith("gemma4") or RESUME_MODEL == OLLAMA_MODEL_MINUTES else None
-    provider = OllamaProvider(base_url=OLLAMA_BASE_URL, model=RESUME_MODEL, timeout_seconds=RESUME_TIMEOUT_SECONDS,
-                              seed=OLLAMA_SEED, think=think, task_models={}, task_think={})
-    return provider.generate(request)
+def local_generate(request: LLMRequest) -> LLMResponse:
+    return local_provider(timeout_seconds=RESUME_TIMEOUT_SECONDS).generate(request)
 
 
 def split_chunks(source: str, size: int = CHUNK_CHARS) -> List[str]:
@@ -101,7 +94,7 @@ def split_chunks(source: str, size: int = CHUNK_CHARS) -> List[str]:
 def extract_with_llm(source: str, reference: date, generate_fn: Optional[GenerateFn] = None,
                      want: Optional[set] = None) -> LlmResult:
     """want: 필요한 항목만 (예: {"name", "birthYear"}). None이면 전부."""
-    generate_fn = generate_fn or ollama_generate
+    generate_fn = generate_fn or local_generate
     result = LlmResult()
     chunks = split_chunks(source)
     if want and want <= {"name", "birthYear", "grade"}:

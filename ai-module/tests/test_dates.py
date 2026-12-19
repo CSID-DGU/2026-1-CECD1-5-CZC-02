@@ -28,8 +28,8 @@ def test_timezone_aware_reference_is_converted_to_seoul():
 
 def test_reanalyzing_old_mail_keeps_original_date():
     """몇 주 뒤에 다시 분석해도 같은 메일은 같은 날짜로 해석돼야 한다."""
-    body = "다음 주 화요일 오전 10시에 미팅 가능하실까요? 참석자는 저와 최지훈 대리입니다."
-    message = MessageItem(direction="RECEIVED", senderName="김현우", senderEmail="kim@example.com",
+    body = "다음 주 화요일 오전 10시에 미팅 가능하실까요? 참석자는 저와 최예시 대리입니다."
+    message = MessageItem(direction="RECEIVED", senderName="김예시", senderEmail="kim@example.com",
                           sentAt=WEDNESDAY, content=body)
 
     result = asyncio.run(analyze_message(body, [message], analysis_mode="rule", reference_time=WEDNESDAY))
