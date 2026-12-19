@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wind } from 'lucide-react';
+import { getAuthOptions } from '../api/auth';
 import { api } from '../api/client';
 import { getApiErrorMessage } from '../api/errors';
 
@@ -9,6 +10,7 @@ const MIN_PASSWORD_LENGTH = 8;
 export function LoginPage() {
   const navigate = useNavigate();
   const [isSignup, setIsSignup] = useState(false);
+  const [options, setOptions] = useState({ firstAdmin: false, signupAllowed: false });
   const [formData, setFormData] = useState({
     email: '',
     name: '',
@@ -21,6 +23,29 @@ export function LoginPage() {
     return notice;
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    getAuthOptions()
+      .then((loaded) => {
+        if (ignore) {
+          return;
+        }
+        setOptions(loaded);
+        // 계정이 하나도 없으면 로그인할 수 없으니 관리자 만들기부터 보여 준다
+        if (loaded.firstAdmin) {
+          setIsSignup(true);
+        }
+      })
+      .catch((error) => {
+        if (!ignore) {
+          setErrorMessage(getApiErrorMessage(error));
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,7 +82,7 @@ export function LoginPage() {
       }
 
       localStorage.setItem('accessToken', accessToken);
-      navigate('/today');
+      navigate(response.data.data.user.mustChangePassword ? '/password' : '/today');
     } catch (error) {
       const message = getApiErrorMessage(error);
       setErrorMessage(message);
@@ -104,8 +129,11 @@ export function LoginPage() {
           <div className="w-full max-w-md">
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-8">
               <h2 className="text-2xl font-bold text-slate-900 mb-8 text-center" style={{ fontFamily: 'var(--display)', color: '#0f172a', fontWeight: 700 }}>
-                {isSignup ? '회원가입' : '로그인'}
+                {options.firstAdmin ? '첫 관리자 계정 만들기' : isSignup ? '회원가입' : '로그인'}
               </h2>
+              {options.firstAdmin && (
+                <p className="-mt-5 mb-6 text-center text-sm text-slate-500">처음 만드는 계정이 관리자가 돼요. 다른 사람의 계정은 로그인한 뒤 관리자 화면에서 만들 수 있어요.</p>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
@@ -169,18 +197,24 @@ export function LoginPage() {
                   disabled={isSubmitting}
                   className="w-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg shadow-sm transition text-sm"
                 >
-                  {isSubmitting ? '처리 중...' : isSignup ? '회원가입' : '로그인'}
+                  {isSubmitting ? '처리 중...' : options.firstAdmin ? '관리자 계정 만들기' : isSignup ? '회원가입' : '로그인'}
                 </button>
               </form>
 
-              <div className="mt-6 text-center">
-                <button
-                  onClick={toggleMode}
-                  className="text-xs text-gray-600 hover:text-gray-800"
-                >
-                  {isSignup ? '이미 계정이 있으신가요? 로그인' : '계정이 없으신가요? 회원가입'}
-                </button>
-              </div>
+              {!options.firstAdmin && (
+                <div className="mt-6 text-center">
+                  {options.signupAllowed ? (
+                    <button
+                      onClick={toggleMode}
+                      className="text-xs text-gray-600 hover:text-gray-800"
+                    >
+                      {isSignup ? '이미 계정이 있으신가요? 로그인' : '계정이 없으신가요? 회원가입'}
+                    </button>
+                  ) : (
+                    <p className="text-xs text-gray-500">계정이 없거나 비밀번호를 잊었다면 관리자에게 요청하세요.</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

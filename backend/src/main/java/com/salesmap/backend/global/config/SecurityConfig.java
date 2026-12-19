@@ -6,6 +6,7 @@ import com.salesmap.backend.global.security.RestAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -56,16 +57,20 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/api/auth/options",
                                 "/api/auth/signup",
                                 "/api/auth/login",
                                 "/api/health",
                                 "/api/integrations/gmail/callback",
-                                "/error",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**"
+                                "/error"
                         ).permitAll()
-                        .anyRequest().authenticated()
+                        // 임시 비밀번호로 로그인한 사람은 이 두 가지만 할 수 있다 (CustomUserPrincipal)
+                        .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/**").hasAnyRole("USER", "ADMIN")
+                        // 나머지는 화면 파일이다 (FrontendConfig). API 문서는 API_DOCS_ENABLED=true일 때만 열린다
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                        .anyRequest().denyAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

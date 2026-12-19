@@ -10,7 +10,6 @@ import com.salesmap.backend.analysis.repository.AnalysisRepository;
 import com.salesmap.backend.analysis.service.AnalysisService;
 import com.salesmap.backend.calendar.service.GoogleCalendarEventService;
 import com.salesmap.backend.customer.service.CustomerTimelineService;
-import com.salesmap.backend.salesmap.client.SalesmapClient;
 import com.salesmap.backend.salesmap.repository.SalesmapRecordRepository;
 import com.salesmap.backend.schedule.entity.Schedule;
 import com.salesmap.backend.schedule.entity.ScheduleDeletionAudit;
@@ -34,7 +33,6 @@ class SalesmapScheduleDeletionAuditTest {
                 mock(SalesmapRecordRepository.class),
                 mock(AnalysisRepository.class),
                 mock(AnalysisService.class),
-                mock(SalesmapClient.class),
                 mock(GoogleCalendarEventService.class),
                 schedules,
                 audits,

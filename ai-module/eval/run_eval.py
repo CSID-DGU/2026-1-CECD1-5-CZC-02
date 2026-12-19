@@ -200,13 +200,15 @@ def paid_provider_active(engine: str) -> bool:
 def runtime_settings(engine: str) -> Dict[str, Any]:
     """결과 파일에 남길 모델 설정. 키 같은 비밀값은 넣지 않는다."""
     llm = engine != "rule"
+    ollama = llm and config.LLM_PROVIDER != "server"
     paid = paid_provider_active(engine)
     return {
         "engine": engine,
         "llmProvider": config.LLM_PROVIDER if llm else None,
-        "ollamaModel": config.OLLAMA_MODEL if llm else None,
-        "ollamaSeed": config.OLLAMA_SEED if llm else None,
-        "ollamaThink": config.OLLAMA_THINK if llm else None,
+        "model": llm_router.get_router().providers[0].model_for("analysis") if llm else None,
+        "ollamaModel": config.OLLAMA_MODEL if ollama else None,
+        "ollamaSeed": config.OLLAMA_SEED if ollama else None,
+        "ollamaThink": config.OLLAMA_THINK if ollama else None,
         "openaiModelAnalysis": config.OPENAI_MODEL_ANALYSIS if paid else None,
         "openaiReasoningEffort": (config.OPENAI_REASONING_EFFORT or None) if paid else None,
         "embeddingEnabled": config.EMBEDDING_CLASSIFIER_ENABLED,

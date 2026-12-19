@@ -9,7 +9,7 @@ import java.util.List;
  */
 public record AiMinutesResponse(
         JsonNode meetingNote,
-        // ollama / openai, LLM을 못 썼으면 rule, ai.module.mode=mock이면 mock
+        // ollama / openai, LLM을 못 썼으면 rule
         String llmProvider,
         String llmModel,
         String llmFallbackReason,

@@ -115,6 +115,25 @@ public class PersonService {
         catch (JsonProcessingException error) { throw new IllegalStateException("인물 저장 형식 오류", error); }
     }
 
+    /** 대장에 있는 사람과 등록일. 합쳐진 사람은 대표 한 명으로 묶고 원래 ID를 함께 준다. */
+    @Transactional(readOnly=true)
+    public List<Registered> registered(Long owner){
+        requireOwner(owner);
+        List<PersonEntry> all=people.findByUserIdOrderByIdAsc(owner);
+        java.util.Map<Long,List<PersonEntry>> merged=all.stream().filter(row -> row.getMergedIntoId()!=null)
+                .collect(java.util.stream.Collectors.groupingBy(PersonEntry::getMergedIntoId));
+        return all.stream().filter(row -> row.getMergedIntoId()==null).map(row -> {
+            PersonDocument person=document(row);
+            List<String> ids=new ArrayList<>(List.of(person.personId()));
+            merged.getOrDefault(row.getId(),List.of()).forEach(alias -> ids.add("p_"+alias.getId()));
+            return new Registered(person.personId(),person.name(),person.company(),person.title(),
+                    row.getCreatedAt().toLocalDate(),List.copyOf(ids));
+        }).toList();
+    }
+
+    public record Registered(String personId,String name,String company,String title,
+                             java.time.LocalDate registeredOn,List<String> allIds) {}
+
     @Transactional(readOnly=true)
     public java.util.Set<String> historyIds(String id,Long owner){
         PersonDocument root=get(id,owner);

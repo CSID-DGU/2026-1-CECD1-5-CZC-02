@@ -1,0 +1,7 @@
+# 기본 설치에는 필요 없다. 해당 설정을 켤 때만 설치한다
+# LLM_PROVIDER=openai (유료)
+openai
+# EMBEDDING_CLASSIFIER_ENABLED=true
+sentence-transformers
+# GLINER_ENABLED=true
+gliner

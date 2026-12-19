@@ -1,6 +1,6 @@
-# 회의록 평가셋 (B-1)
+# 회의록 평가셋
 
-회의록 엔진(`app/minutes/`, B-2)을 만들기 전에 정해 둔 "잘 만들었다"의 기준. 가짜 미팅 메모 10개·메일 10개(B-5·평가셋 확장)와 사람이 직접 쓴 정답 `meeting_note`, 채점 스크립트로 이뤄진다. **데이터는 전부 가짜**다.
+회의록 엔진(`app/minutes/`)이 얼마나 잘 쓰는지 재는 기준. 가짜 미팅 메모 10개·메일 10개와 사람이 직접 쓴 정답 `meeting_note`, 채점 스크립트로 이뤄진다. **데이터는 전부 가짜**다.
 
 ## 파일
 
@@ -34,7 +34,7 @@
 | e09 | **메일** 장애 불만 위주 (우려 3개 + 서면 대책 요청) |
 | e10 | **메일** 안부·광고 문구 위주, 내용 거의 없음 (문항 4개 비어 있음) |
 
-e04~e10은 정답 교차 검수 전이다 (`cases.json`의 `"reviewStatus": "검수 전"`). 검수한 사람이 보고 `"검수 완료"`로 바꾼다. 이 7건은 프롬프트를 고친 뒤(#34)에 만들었으므로 정답을 먼저 쓰고 엔진은 마지막에 한 번만 돌렸다 (엔진 출력을 보고 정답을 고치지 않음).
+정답은 모두 만든 사람이 아닌 사람이 한 번 더 확인했다.
 
 ### 개발용 메일 (`dev/`, d01~d05)
 
@@ -64,7 +64,7 @@ e04~e10은 정답 교차 검수 전이다 (`cases.json`의 `"reviewStatus": "검
 ## 실행 (ai-module 폴더에서)
 
 ```bash
-python -m eval.minutes.run --verbose                                 # 엔진(app/minutes)을 20건에 돌리고 채점 (로컬 Ollama 필요)
+python -m eval.minutes.run --verbose                                 # 엔진(app/minutes)을 20건에 돌리고 채점 (모델 필요)
 python -m eval.minutes.run --split dev --verbose                     # 개발용 메일 5건 (프롬프트 고칠 때)
 python -m eval.minutes.run --split dev_memo --verbose                # 개발용 메모 6건 (메모 지시문 고칠 때)
 python -m eval.minutes.score --self                                  # 정답끼리 → 만점이어야 정상
@@ -72,7 +72,7 @@ python -m eval.minutes.score --pred eval/results/minutes_<실행이름>    # 엔
 python -m eval.minutes.score --pred <폴더> --verbose --json <폴더>/report.json
 ```
 
-`run.py`는 결과 JSON(`eval/results/minutes_<시각>.json`)과 같은 이름의 폴더에 케이스별 예측 `<caseId>.json`(meeting_note)을 남긴다. 모델은 `OLLAMA_MODEL` 환경 변수로 바꾼다. CPU만 쓰는 PC에서는 건당 수십 초~분이 걸리므로 `OLLAMA_TIMEOUT_SECONDS`를 넉넉히(예: 300) 준다. `eval/results/`는 git에 올라가지 않는다.
+`run.py`는 결과 JSON(`eval/results/minutes_<시각>.json`)과 같은 이름의 폴더에 케이스별 예측 `<caseId>.json`(meeting_note)을 남긴다. 모델은 `.env`의 설정(`OLLAMA_MODEL_MINUTES` 또는 사내 모델 서버)을 따른다. CPU만 쓰는 PC에서는 건당 수십 초~분이 걸리므로 `OLLAMA_TIMEOUT_SECONDS`를 넉넉히(예: 300) 준다. `eval/results/`는 git에 올라가지 않는다.
 
 채점(`score.py`)은 네트워크·LLM 호출이 없어서 CI 테스트(`tests/test_minutes_eval.py`)에서도 돈다. `run.py`는 LLM을 부르므로 CI에서 돌리지 않는다.
 
@@ -89,16 +89,16 @@ python -m eval.minutes.score --pred <폴더> --verbose --json <폴더>/report.js
 
 - 항목 하나 = 사실·요청·약속 하나. `evidence`는 그 항목의 근거가 되는 **원문 부분 문자열 그대로** (메모의 `- ` 머리표는 빼도 됨)
 - 회의와 무관한 잡담(골프, 맛집, 가족 소식, 화면 공유 끊김 등)은 어느 문항에도 넣지 않는다
-- 기한 표현은 원문 그대로 둔다("이번 주 금요일", "다음 달 초"). 날짜 계산은 C의 규칙 코드가 한다
+- 기한 표현은 원문 그대로 둔다("이번 주 금요일", "다음 달 초"). 날짜 계산은 할 일 단계의 규칙 코드가 한다
 - `commitments`는 결과물이 있는 약속. 고객이 하기로 한 일은 끝에 `(고객 측)`
 - `nextContact`는 다음 만남·연락 계획. 같은 문장을 `commitments`에 겹쳐 넣지 않는다
 - 고객이 **내용을 알려주기로** 하면 `commitments`에 `(고객 측)`, **연락만 주기로** 하면 `nextContact` (예: m01 "결재 라인 정리해서 알려주신다고"·m07 "법무팀 검토 일정 확인해서 알려주신다고" → `commitments`, m09 "예산 확정되면 연락 주시기로" → `nextContact`)
 - 걱정·불만·위험은 `concerns`, 고객이 원하는 것은 `customerRequests`, 그 밖의 오간 내용은 `discussion`
-- `participants`는 입력으로 받은 만난 사람 그대로. 평가셋에서는 A의 식별 결과를 넣지 않으므로 `resolutionId`·`personId`는 `null`
+- `participants`는 입력으로 받은 만난 사람 그대로. 평가셋에는 상대 식별 결과를 넣지 않으므로 `resolutionId`·`personId`는 `null`
 - `status`는 `DRAFT`, `generatedBy`는 `HUMAN`(정답이므로)
 - **FULL**: 빈 문항 이름을 `missingFields`에 (`["concerns"]`)
 - **LIGHT** (여러 사람을 짧게 차례로 만난 방문): `fields` 5문항은 모두 빈 배열이고 `missingFields`에 넣지 않는다. 사람별 빈 칸만 `perPerson[<순서>].<칸>` 형식으로 적는다 (`["perPerson[1].request"]`). 채점할 때는 순서 대신 사람 이름으로 맞춰 본다
 - **메일**: 인용된 이전 메일·전달 메일·서명(`--` 아래)은 근거가 될 수 없다. 근거는 엔진 전처리(`app/minutes/preprocess.py`) 뒤 남는 본문에서만 고른다. 스레드는 메일 사이에 `------ 메일 i/n · 시각 · 보낸 사람 ------` 구분 줄이 있다 (백엔드가 넣는 형식). 우리 쪽 회신에 쓴 약속은 `commitments`, 고객 메일에 쓴 고객 약속은 `(고객 측)`
 - `perPerson[n]`의 `n`은 `perPerson` 배열의 순서이며 **0부터** 센다 (첫 사람이 `perPerson[0]`)
 
-정답을 고치거나 케이스를 추가하면 `python -m pytest tests/test_minutes_eval.py`로 스키마·근거·missingFields 규칙을 확인한다. 정답은 만든 사람이 아닌 팀원이 한 번 검수한다 (roles.md 공통 과업).
+정답을 고치거나 케이스를 추가하면 `python -m pytest tests/test_minutes_eval.py`로 스키마·근거·missingFields 규칙을 확인한다. 정답은 만든 사람이 아닌 사람이 한 번 더 확인한다.

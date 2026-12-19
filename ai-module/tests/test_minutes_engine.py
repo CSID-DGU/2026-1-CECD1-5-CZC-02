@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from app.llm import LLMResponse, LLMUnavailable
 from app.minutes import engine
 from app.minutes.engine import build_meeting_note, detect_mode
-from app.minutes.preprocess import clean_email_body, prepare_source
+from app.minutes.preprocess import clean_email_body, prepare_source, split_source
 from app.minutes.prompts import (
     FIELD_NAMES,
     FULL_SYSTEM_PROMPT,
@@ -262,6 +262,56 @@ def test_light_mode_drops_people_not_in_attendees(monkeypatch):
     assert result.dropped_items[0]["reason"].startswith("만난 사람 목록에 없는 사람")
 
 
+def test_light_mode_matches_llm_names_that_differ_only_by_title(monkeypatch):
+    """메모에 "김예시 부장:"으로 적으면 LLM이 직함을 붙여 답한다. 만난 사람 "김예시"의 칸으로 받아야 한다."""
+    text = "가상물류 층별 인사\n김예시 부장: 배차 시스템 잘 쓰고 계심. 연동 설명서 12월 8일까지 보내드리기로 함\n최샘플 대리: 첫 인사만 드림"
+    fake_llm(monkeypatch, {"perPerson": [
+        {"displayName": "김예시 부장", "status": item("배차 시스템 사용 중", "배차 시스템 잘 쓰고 계심."),
+         "request": None, "followUp": item("연동 설명서 전달", "연동 설명서 12월 8일까지 보내드리기로 함")},
+        {"displayName": "최샘플", "status": item("첫 인사", "첫 인사만 드림"), "request": None, "followUp": None},
+    ]})
+
+    result = build_meeting_note(request_for(text=text, attendees=["김예시", "최샘플 대리"]))
+
+    note = result.note
+    assert_valid(note)
+    assert note["mode"] == "LIGHT"
+    assert [p["displayName"] for p in note["perPerson"]] == ["김예시", "최샘플 대리"]  # 이름은 사용자가 적은 그대로
+    assert note["perPerson"][0]["followUp"]["text"] == "연동 설명서 전달"
+    assert note["perPerson"][1]["status"]["text"] == "첫 인사"
+    assert result.dropped_items == []
+
+
+def test_light_mode_does_not_guess_between_two_similar_names(monkeypatch):
+    text = "층별 인사\n김예시 부장: 잘 쓰고 계심\n김예시 부장님 팀 이예시 연구원: 첫 인사만 드림"
+    fake_llm(monkeypatch, {"perPerson": [
+        {"displayName": "김예시 부장", "status": item("잘 사용 중", "잘 쓰고 계심"), "request": None, "followUp": None},
+        {"displayName": "김예시 부장님", "status": item("첫 인사", "첫 인사만 드림"), "request": None, "followUp": None},
+    ]})
+
+    note = build_meeting_note(request_for(text=text, attendees=["김예시", "이예시 연구원"], mode="LIGHT")).note
+
+    assert note["perPerson"][0]["status"] is None  # "김예시"로 시작하는 답이 둘이라 고르지 않는다
+
+
+def test_attendee_info_is_not_a_commitment(monkeypatch):
+    """참석자 안내가 약속에 들어가면 할 일로 만들어진다. 약속 표현이 없으면 discussion으로 옮긴다."""
+    text = ("12월 14일 오후 3시에 온라인으로 데모 미팅 가능하실까요?\n저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다.\n"
+            "참석자 명단은 이번 주 금요일까지 보내드리겠습니다.")
+    fake_llm(monkeypatch, full_output(
+        commitments=[item("참석자: 윤예시 과장, 오가상 대리 두 명 (고객 측)", "저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다."),
+                     item("참석자 명단 금요일까지 송부 (고객 측)", "참석자 명단은 이번 주 금요일까지 보내드리겠습니다.")],
+        nextContact=[item("12월 14일 오후 3시 온라인 데모 미팅", "12월 14일 오후 3시에 온라인으로 데모 미팅 가능하실까요?")],
+    ))
+
+    note = build_meeting_note(request_for(text=text)).note
+
+    assert_valid(note)
+    assert [entry["text"] for entry in note["fields"]["commitments"]] == ["참석자 명단 금요일까지 송부 (고객 측)"]
+    assert note["fields"]["discussion"] == [
+        {"text": "참석자: 윤예시 과장, 오가상 대리 두 명", "evidence": "저희 쪽 참석자는 저와 QA팀 오가상 대리 두 명입니다."}]
+
+
 def test_email_source_drops_quote_and_signature(monkeypatch):
     mail = """부장님, 견적서 오늘 중으로 보내드리겠습니다.
 
@@ -366,3 +416,63 @@ def test_mail_prompt_example_quotes_its_own_text_and_not_eval_or_dev_mails():
     example_lines = [line.strip() for line in MAIL_EXAMPLE_TEXT.splitlines() if not line.startswith("------")]
     assert not [line for line in example_lines if line and line in other_texts]
     assert "마예제" not in other_texts and "노가상" not in other_texts
+
+
+# ---------- 긴 원문 ----------
+
+def test_long_source_is_split_and_merged_without_losing_the_end(monkeypatch):
+    lines = [f"{index}번째 안건으로 예시 화면 {index}번을 개선하기로 함" for index in range(400)]
+    calls = []
+
+    def answer(request):
+        body = request.user.split("메모:\n", 1)[1].split("\n")
+        return full_output(commitments=[item(body[-1], body[-1])])
+
+    fake_llm(monkeypatch, answer, calls)
+    result = build_meeting_note(request_for("\n".join(lines)))
+
+    sent = [line for call in calls for line in call.user.split("메모:\n", 1)[1].split("\n")]
+    assert len(calls) > 1 and sent == lines
+    assert result.note["fields"]["commitments"][-1]["evidence"] == lines[-1]
+    assert len(result.note["fields"]["commitments"]) == len(calls) and result.fallback_reason is None
+    VALIDATOR.validate(result.note)
+
+
+def test_failed_part_keeps_other_parts_and_says_so(monkeypatch):
+    count = []
+
+    def generate_once_failing(request):
+        count.append(request)
+        if len(count) == 2:
+            raise LLMUnavailable("ollama: 시간 초과")
+        line = request.user.split("\n")[-1]
+        return LLMResponse(data=full_output(discussion=[item(line, line)]), provider="ollama", model="fake-model")
+
+    monkeypatch.setattr(engine, "generate", generate_once_failing)
+    result = build_meeting_note(request_for("\n".join(f"{index}번 예시 안건을 이야기함" for index in range(500))))
+    assert result.note["generatedBy"] == "LLM" and len(result.note["fields"]["discussion"]) == len(count) - 1
+    assert "나눠" in result.fallback_reason and "시간 초과" in result.fallback_reason
+
+
+def test_parts_stop_before_the_backend_gives_up(monkeypatch):
+    now = [0.0]
+
+    def slow(request):
+        now[0] += engine.LOCAL_TIMEOUT_SECONDS * 0.4
+        return LLMResponse(data=full_output(), provider="ollama", model="fake-model")
+
+    monkeypatch.setattr(engine, "generate", slow)
+    answer = engine.ask_llm(["가", "나", "다", "라"], lambda part: part, clock=lambda: now[0])
+    assert now[0] <= engine.LOCAL_TIMEOUT_SECONDS
+    assert answer.reason.startswith("원문을 4부분으로 나눠 2부분만 정리함")
+
+
+def test_split_source_keeps_mail_header_and_breaks_long_lines():
+    header = "------ 메일 1/1 · 2026-10-14 15:00 · 홍길동 ------"
+    text = header + "\n" + "예시 문장입니다. " * 300
+    parts = split_source(text, 500)
+    assert all(part.startswith(header) and len(part) <= 501 + len(header) for part in parts)
+    squash = lambda value: "".join(value.split())
+    assert squash("".join(part.replace(header, "") for part in parts)) == squash("예시 문장입니다. " * 300)
+    assert split_source("짧은 메모\n\n두 줄", 500) == ["짧은 메모\n\n두 줄"]
+    assert split_source("가" * 1200, 500) == ["가" * 500, "가" * 500, "가" * 200]

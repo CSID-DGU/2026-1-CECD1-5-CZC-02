@@ -19,6 +19,15 @@ def _validator(name: str) -> Draft202012Validator:
     ))
 
 
+def _due_date(item: dict, occurred_at: str | None) -> str | None:
+    """기한은 요약(text)에서 먼저 찾고, 요약에 날짜 표현이 빠졌으면 근거 문장(evidence)에서 찾는다.
+
+    LLM이 "12월 8일까지 설명서 전달"을 "설명서 전달"로 줄여 쓰면 기한이 사라졌다. 근거는 원문 그대로이고,
+    근거에 날짜가 둘 이상이거나 조건부 표현이면 resolve_due_date가 날짜를 정하지 않는다.
+    """
+    return resolve_due_date(item["text"], occurred_at) or resolve_due_date(item["evidence"], occurred_at)
+
+
 def extract_tasks(note: dict, *, assignee: str | None = None, type_suggester=None) -> list[dict]:
     """assignee는 호출자가 명시한 우리 쪽 사용자 ID만 사용한다.
 
@@ -61,7 +70,7 @@ def extract_tasks(note: dict, *, assignee: str | None = None, type_suggester=Non
             "taskId": f"t_{note['noteId'][3:]}_{len(tasks) + 1}",
             "noteId": note["noteId"],
             "content": content,
-            "dueDate": None if customer_side else resolve_due_date(item["text"], note.get("occurredAt")),
+            "dueDate": None if customer_side else _due_date(item, note.get("occurredAt")),
             "dueDateIsDefault": False,
             "assignee": None if customer_side else assignee,
             "counterpartPersonId": counterpart,

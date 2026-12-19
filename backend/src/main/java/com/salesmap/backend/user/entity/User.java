@@ -14,6 +14,9 @@ import jakarta.persistence.Table;
 @Table(name = "users")
 public class User extends BaseEntity {
 
+    public static final String ROLE_USER = "USER";
+    public static final String ROLE_ADMIN = "ADMIN";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,6 +40,14 @@ public class User extends BaseEntity {
     // 자동 수집·분석 모드. 서버를 재시작해도 유지되도록 DB에 저장한다(null = 꺼짐).
     @Column
     private Boolean autoPipelineEnabled;
+
+    // 관리자가 만든 임시 비밀번호라 처음 로그인하면 바꿔야 하는 상태(null = 아님)
+    @Column
+    private Boolean mustChangePassword;
+
+    // 이 시각(epoch 초) 전에 발급한 로그인 토큰은 받지 않는다. 비밀번호를 바꾸면 갱신한다
+    @Column
+    private Long tokensValidFrom;
 
     protected User() {
     }
@@ -71,6 +82,33 @@ public class User extends BaseEntity {
 
     public UserStatus getStatus() {
         return status;
+    }
+
+    public boolean isAdmin() {
+        return ROLE_ADMIN.equals(role);
+    }
+
+    public boolean isMustChangePassword() {
+        return Boolean.TRUE.equals(mustChangePassword);
+    }
+
+    public boolean acceptsTokenIssuedAt(long issuedAtEpochSeconds) {
+        return tokensValidFrom == null || issuedAtEpochSeconds >= tokensValidFrom;
+    }
+
+    public void changeRole(String role) {
+        this.role = role;
+    }
+
+    public void changeStatus(UserStatus status) {
+        this.status = status;
+    }
+
+    /** 비밀번호를 바꾸고 이전에 발급한 로그인 토큰을 모두 끊는다. */
+    public void changePassword(String encodedPassword, boolean temporary, long nowEpochSeconds) {
+        this.password = encodedPassword;
+        this.mustChangePassword = temporary;
+        this.tokensValidFrom = nowEpochSeconds;
     }
 
     public boolean isAutoPipelineEnabled() {

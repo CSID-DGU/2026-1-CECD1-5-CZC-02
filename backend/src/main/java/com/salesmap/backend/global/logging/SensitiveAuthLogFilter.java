@@ -38,7 +38,7 @@ public final class SensitiveAuthLogFilter extends TurboFilter {
         } catch (IllegalArgumentException malformed) {
             return FilterReply.DENY;
         }
-        if (path.equals("/api/auth") || path.startsWith("/api/auth/")) {
+        if (path.equals("/api/auth") || path.startsWith("/api/auth/") || path.startsWith("/api/admin/")) {
             return FilterReply.DENY;
         }
         return FilterReply.NEUTRAL;

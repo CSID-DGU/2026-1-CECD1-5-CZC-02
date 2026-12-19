@@ -1,7 +1,8 @@
 """작업별 LLM 제공자 선택 + 폴백 체인 + 서킷브레이커 + 월 예산 상한.
 
-폴백 순서: OpenAI → Ollama → (호출부) 규칙/템플릿
-OpenAI는 LLM_PROVIDER=openai 이고 OPENAI_API_KEY가 있을 때만 사용한다.
+- LLM_PROVIDER=ollama(기본): Ollama → (호출부) 규칙/템플릿
+- LLM_PROVIDER=server: 사내 모델 서버 → (호출부) 규칙/템플릿
+- LLM_PROVIDER=openai: OpenAI → Ollama → (호출부) 규칙/템플릿. OPENAI_API_KEY가 있을 때만 사용한다.
 """
 import threading
 import time
@@ -123,9 +124,19 @@ def log_usage(request: LLMRequest, response: LLMResponse) -> None:
     )
 
 
-def build_default_router() -> LLMRouter:
+def local_provider(timeout_seconds: Optional[float] = None) -> LLMProvider:
+    """사내에서 도는 모델(Ollama 또는 사내 모델 서버). 이력서처럼 외부로 내보내면 안 되는 과제는 이것만 쓴다."""
+    if LLM_PROVIDER == "server":
+        from app.llm.server_provider import ServerProvider
+
+        return ServerProvider(timeout_seconds=timeout_seconds)
+
     from app.llm.ollama_provider import OllamaProvider
 
+    return OllamaProvider(timeout_seconds=timeout_seconds) if timeout_seconds else OllamaProvider()
+
+
+def build_default_router() -> LLMRouter:
     providers: List[LLMProvider] = []
     setup_note = None
 
@@ -138,7 +149,7 @@ def build_default_router() -> LLMRouter:
             setup_note = "openai: OPENAI_API_KEY가 없어 사용하지 않음"
             print("[LLM] LLM_PROVIDER=openai 이지만 OPENAI_API_KEY가 없어 Ollama만 사용합니다.")
 
-    providers.append(OllamaProvider())
+    providers.append(local_provider())
     return LLMRouter(providers, setup_note=setup_note)
 
 

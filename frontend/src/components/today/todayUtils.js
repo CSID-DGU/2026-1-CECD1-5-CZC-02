@@ -25,6 +25,13 @@ export function nextSevenDays(date) {
   return Array.from({ length: 7 }, (_, index) => addDays(date, index));
 }
 
+/** 연락이 뜸한 고객 한 줄: 마지막 미팅일, 없으면 등록일 */
+export function contactGapText(gap) {
+  return gap.lastMetOn
+    ? `마지막 미팅 ${shortDate(gap.lastMetOn)} · ${gap.daysSince}일 전`
+    : `미팅 기록 없음 · ${shortDate(gap.baseDate)} 등록`;
+}
+
 export function dueLabel(dueDate, today) {
   if (!dueDate) return { text: '기한 없음', tone: 'gray' };
   const left = daysBetween(today, dueDate);

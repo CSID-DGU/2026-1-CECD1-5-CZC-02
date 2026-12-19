@@ -604,7 +604,7 @@ public class AnalysisService {
 
         if ("CANCEL".equals(aiResult.actionType())) {
             schedule.cancel();
-            analysis.linkTargetSchedule(schedule.getId(), schedule.getTitle(), "Canceled");
+            analysis.linkTargetSchedule(schedule.getId(), schedule.getTitle(), "등록된 일정을 취소했습니다");
             log.info(
                     "[SCHEDULE_CANCEL] analysisId={}, scheduleId={}, status={}",
                     analysis.getId(),
@@ -621,7 +621,7 @@ public class AnalysisService {
                     : aiResult.scheduleDateTime();
             String memo = aiResult.summary() == null ? schedule.getMemo() : truncate(aiResult.summary(), 200);
             schedule.update(title, scheduleDateTime, memo);
-            analysis.linkTargetSchedule(schedule.getId(), schedule.getTitle(), "Updated");
+            analysis.linkTargetSchedule(schedule.getId(), schedule.getTitle(), "등록된 일정을 변경했습니다");
             log.info(
                     "[SCHEDULE_UPDATE] analysisId={}, scheduleId={}, title={}, scheduleDateTime={}",
                     analysis.getId(),

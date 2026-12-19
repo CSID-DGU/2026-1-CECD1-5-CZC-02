@@ -8,7 +8,6 @@ import java.util.Set;
  * 영업일(주말·공휴일 제외) 계산.
  * <p>
  * 공휴일은 대체공휴일 포함 2026~2027년분을 코드에 둔다. 임시공휴일이 지정되거나 연도가 바뀌면 이 목록을 갱신한다.
- * (근로자의 날처럼 회사마다 쉬는지 다른 날은 넣지 않았다.)
  */
 public final class BusinessDayCalculator {
 
@@ -17,9 +16,11 @@ public final class BusinessDayCalculator {
             LocalDate.of(2026, 1, 1),
             LocalDate.of(2026, 2, 16), LocalDate.of(2026, 2, 17), LocalDate.of(2026, 2, 18), // 설날
             LocalDate.of(2026, 3, 2),   // 삼일절 대체공휴일
+            LocalDate.of(2026, 5, 1),   // 노동절
             LocalDate.of(2026, 5, 5),
             LocalDate.of(2026, 5, 25),  // 부처님오신날 대체공휴일
             LocalDate.of(2026, 6, 3),   // 전국동시지방선거
+            LocalDate.of(2026, 7, 17),  // 제헌절
             LocalDate.of(2026, 8, 17),  // 광복절 대체공휴일
             LocalDate.of(2026, 9, 24), LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 28), // 추석·대체공휴일
             LocalDate.of(2026, 10, 5),  // 개천절 대체공휴일
@@ -29,8 +30,10 @@ public final class BusinessDayCalculator {
             LocalDate.of(2027, 1, 1),
             LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 9), // 설날·대체공휴일
             LocalDate.of(2027, 3, 1),
+            LocalDate.of(2027, 5, 3),   // 노동절 대체공휴일
             LocalDate.of(2027, 5, 5),
             LocalDate.of(2027, 5, 13),  // 부처님오신날
+            LocalDate.of(2027, 7, 19),  // 제헌절 대체공휴일
             LocalDate.of(2027, 8, 16),  // 광복절 대체공휴일
             LocalDate.of(2027, 9, 14), LocalDate.of(2027, 9, 15), LocalDate.of(2027, 9, 16), // 추석
             LocalDate.of(2027, 10, 4),  // 개천절 대체공휴일

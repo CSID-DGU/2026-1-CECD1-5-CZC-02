@@ -1,6 +1,5 @@
 package com.salesmap.backend.user.service;
 
-import com.salesmap.backend.user.dto.UserCreateRequest;
 import com.salesmap.backend.auth.dto.SignupRequest;
 import com.salesmap.backend.user.entity.User;
 import com.salesmap.backend.user.entity.UserStatus;
@@ -9,7 +8,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -24,7 +22,7 @@ import static org.mockito.Mockito.when;
 class UserServiceTest {
 
     private final UserRepository users = mock(UserRepository.class);
-    private final UserService service = new UserService(users, mock(PasswordEncoder.class));
+    private final UserService service = new UserService(users);
 
     @Test
     void 본인_정보는_볼_수_있다() {
@@ -45,7 +43,6 @@ class UserServiceTest {
             Validator validator = factory.getValidator();
             assertThat(validator.validate(new SignupRequest("a@example.test", "가상영업", "1234567"))).hasSize(1);
             assertThat(validator.validate(new SignupRequest("a@example.test", "가상영업", "12345678"))).isEmpty();
-            assertThat(validator.validate(new UserCreateRequest("a@example.test", "가상영업", "1234567"))).hasSize(1);
         }
     }
 }

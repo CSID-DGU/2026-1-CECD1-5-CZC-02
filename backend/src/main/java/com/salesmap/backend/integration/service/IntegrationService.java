@@ -1,12 +1,9 @@
 package com.salesmap.backend.integration.service;
 
-import com.salesmap.backend.integration.dto.IntegrationCreateRequest;
 import com.salesmap.backend.integration.dto.IntegrationResponse;
 import com.salesmap.backend.integration.entity.Integration;
 import com.salesmap.backend.integration.entity.IntegrationProvider;
-import com.salesmap.backend.integration.entity.IntegrationStatus;
 import com.salesmap.backend.integration.repository.IntegrationRepository;
-import com.salesmap.backend.user.entity.User;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,29 +23,6 @@ public class IntegrationService {
     ) {
         this.integrationRepository = integrationRepository;
         this.userRepository = userRepository;
-    }
-
-    @Transactional
-    public IntegrationResponse createIntegration(IntegrationCreateRequest request, Long authenticatedUserId) {
-        User user = userRepository.findById(authenticatedUserId)
-                .orElseThrow(() -> new NoSuchElementException("사용자를 찾을 수 없습니다."));
-        IntegrationProvider provider = parseProvider(request.provider());
-
-        if (integrationRepository.existsByUserIdAndProvider(authenticatedUserId, provider)) {
-            throw new IllegalArgumentException("이미 연동된 외부 서비스입니다.");
-        }
-
-        Integration integration = new Integration(
-                user,
-                provider,
-                request.externalAccountId(),
-                request.accessToken(),
-                request.refreshToken(),
-                request.tokenExpiresAt(),
-                IntegrationStatus.CONNECTED
-        );
-
-        return IntegrationResponse.from(integrationRepository.save(integration));
     }
 
     @Transactional(readOnly = true)

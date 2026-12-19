@@ -68,6 +68,23 @@ def test_response_reports_the_model_actually_called(monkeypatch):
     assert response.model == "gemma4:e4b"
 
 
-def test_only_minutes_has_its_own_model():
-    # 과제별 모델은 회의록 하나뿐 (D-029). 값은 로컬 .env로 바꿀 수 있어 키만 본다
-    assert ollama_provider.default_task_models().keys() <= {"minutes"}
+def test_resume_and_task_type_follow_the_minutes_model(monkeypatch):
+    # 회의록 모델만 바꿔도 이력서·할 일 종류가 함께 바뀐다. 코드에 모델 이름이 남아 있으면 안 된다
+    monkeypatch.setattr(ollama_provider, "OLLAMA_MODEL_MINUTES", "fake-model")
+    monkeypatch.setattr(ollama_provider, "OLLAMA_MODEL_RESUME", "")
+    monkeypatch.setattr(ollama_provider, "OLLAMA_MODEL_TASK_TYPE", "")
+    assert set(ollama_provider.default_task_models().values()) == {"fake-model"}
+    monkeypatch.setattr(ollama_provider, "OLLAMA_MODEL_TASK_TYPE", "fake-small")
+    assert ollama_provider.default_task_models()["task_type"] == "fake-small"
+
+
+def test_long_input_gets_a_longer_context():
+    # 짧으면 늘 같은 길이(모델을 다시 올리지 않게), 길면 늘린다
+    assert ollama_provider.context_tokens("가" * 100, 700, base=8192) == 8192
+    assert ollama_provider.context_tokens("가" * 8000, 2000, base=8192) == 8192
+    assert ollama_provider.context_tokens("가" * 12000, 2000, base=8192) == 16384
+    assert ollama_provider.context_tokens("가" * 900000, 2000, base=8192) == 32768
+
+
+def test_context_length_is_sent(monkeypatch):
+    assert capture_payload(monkeypatch, OllamaProvider())["options"]["num_ctx"] > 0

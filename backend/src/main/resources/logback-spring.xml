@@ -6,4 +6,11 @@
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
     </root>
+    <!-- start.ps1로 켤 때: logs/backend.log에 남기고 하루·10MB마다 나눠 30일 보관한다 -->
+    <springProfile name="file-log">
+        <include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+        <root level="INFO">
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
 </configuration>

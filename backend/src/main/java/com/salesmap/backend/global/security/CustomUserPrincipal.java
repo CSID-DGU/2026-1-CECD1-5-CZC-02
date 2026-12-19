@@ -16,18 +16,21 @@ public class CustomUserPrincipal implements UserDetails {
     private final String password;
     private final String role;
     private final UserStatus status;
+    private final boolean mustChangePassword;
 
     public CustomUserPrincipal(Long userId, String email, String password, String role, UserStatus status) {
-        this(userId, userId, email, password, role, status);
+        this(userId, userId, email, password, role, status, false);
     }
 
-    public CustomUserPrincipal(Long userId, Long ownerUserId, String email, String password, String role, UserStatus status) {
+    public CustomUserPrincipal(Long userId, Long ownerUserId, String email, String password, String role,
+                               UserStatus status, boolean mustChangePassword) {
         this.userId = userId;
         this.ownerUserId = ownerUserId;
         this.email = email;
         this.password = password;
         this.role = role;
         this.status = status;
+        this.mustChangePassword = mustChangePassword;
     }
 
     /** 데이터 조회·저장에 쓰는 사용자. 데모 모드면 데모 사용자다. */
@@ -40,8 +43,16 @@ public class CustomUserPrincipal implements UserDetails {
         return ownerUserId;
     }
 
+    public String getRole() {
+        return role;
+    }
+
+    /** 임시 비밀번호 상태면 비밀번호를 바꾸는 것 말고는 아무것도 못 하게 일반 권한을 주지 않는다. */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (mustChangePassword) {
+            return List.of(new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE"));
+        }
         return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 

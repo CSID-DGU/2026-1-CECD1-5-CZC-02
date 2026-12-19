@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 public class AiModuleProperties {
 
     private String baseUrl;
-    private String mode = "mock";
     private int connectTimeoutMs = 3000;
     private int readTimeoutMs = 10000;
 
@@ -18,14 +17,6 @@ public class AiModuleProperties {
 
     public void setBaseUrl(String baseUrl) {
         this.baseUrl = baseUrl;
-    }
-
-    public String getMode() {
-        return mode;
-    }
-
-    public void setMode(String mode) {
-        this.mode = mode;
     }
 
     public int getConnectTimeoutMs() {

@@ -29,7 +29,7 @@ public class JwtTokenProvider {
             @Value("${jwt.access-token-expiration-ms}") long accessTokenExpirationMs,
             ObjectMapper objectMapper
     ) {
-        this.secret = secret;
+        this.secret = RequiredSecrets.check("JWT_SECRET", secret);
         this.accessTokenExpirationMs = accessTokenExpirationMs;
         this.objectMapper = objectMapper;
     }
@@ -76,6 +76,10 @@ public class JwtTokenProvider {
     public Long getUserId(String token) {
         Map<String, Object> payload = parsePayload(token);
         return Long.valueOf(String.valueOf(payload.get("sub")));
+    }
+
+    public long getIssuedAtEpochSeconds(String token) {
+        return Long.parseLong(String.valueOf(parsePayload(token).get("iat")));
     }
 
     public long getAccessTokenExpirationSeconds() {

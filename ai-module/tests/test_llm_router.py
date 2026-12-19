@@ -92,7 +92,7 @@ class FakeResponses:
         self.params = params
         usage = SimpleNamespace(input_tokens=1500, output_tokens=120,
                                 input_tokens_details=SimpleNamespace(cached_tokens=1000))
-        return SimpleNamespace(output_text='{"customerName": "대성물류"}', usage=usage)
+        return SimpleNamespace(output_text='{"customerName": "가상물류"}', usage=usage)
 
 
 def test_openai_provider_uses_strict_structured_output_and_counts_cost():
@@ -107,7 +107,7 @@ def test_openai_provider_uses_strict_structured_output_and_counts_cost():
     assert text_format["type"] == "json_schema" and text_format["strict"] is True
     assert responses.params["model"] == "gpt-5.6-luna"
     assert responses.params["instructions"] == "지시문"
-    assert response.data == {"customerName": "대성물류"}
+    assert response.data == {"customerName": "가상물류"}
     assert response.cached_input_tokens == 1000
     assert response.estimated_cost_usd == pytest.approx(estimate_cost_usd("gpt-5.6-luna", 1500, 1000, 120))
 
@@ -125,7 +125,7 @@ def test_analysis_falls_back_to_rules_when_llm_unavailable(monkeypatch):
         raise LLMUnavailable("ollama: connection refused")
 
     monkeypatch.setattr(llm_analysis, "generate", unavailable)
-    body = "안녕하세요, 대성물류 김현우 부장입니다. 다음 주 화요일 오전 10시에 미팅 가능하실까요?"
+    body = "안녕하세요, 가상물류 김예시 부장입니다. 다음 주 화요일 오전 10시에 미팅 가능하실까요?"
 
     result = asyncio.run(analyzer.analyze_message(body, analysis_mode="ollama"))
 
@@ -138,15 +138,15 @@ def test_analysis_records_llm_provider(monkeypatch):
     from app.services import analyzer, llm_analysis
 
     def fake_generate(request):
-        return LLMResponse(data={"customerName": "대성물류", "contactName": "김현우", "productName": None,
-                                 "attendees": ["김현우"], "scheduleTitle": None, "summary": "요약"},
+        return LLMResponse(data={"customerName": "가상물류", "contactName": "김예시", "productName": None,
+                                 "attendees": ["김예시"], "scheduleTitle": None, "summary": "요약"},
                            provider="openai", model="gpt-5.6-luna")
 
     monkeypatch.setattr(llm_analysis, "generate", fake_generate)
-    result = asyncio.run(analyzer.analyze_message("대성물류 김현우입니다. 미팅 요청드립니다.", analysis_mode="ollama"))
+    result = asyncio.run(analyzer.analyze_message("가상물류 김예시입니다. 미팅 요청드립니다.", analysis_mode="ollama"))
 
     assert (result.llm_provider, result.llm_model) == ("openai", "gpt-5.6-luna")
-    assert result.customer_name == "대성물류"
+    assert result.customer_name == "가상물류"
 
 
 def test_reply_draft_uses_template_when_llm_unavailable(monkeypatch):
@@ -158,7 +158,20 @@ def test_reply_draft_uses_template_when_llm_unavailable(monkeypatch):
 
     monkeypatch.setattr(reply_draft, "generate", unavailable)
     draft = reply_draft.generate_reply_draft(ReplyDraftRequest(emailTitle="견적 문의", emailContent="견적 부탁드립니다",
-                                                               customerName="대성물류", actionType="UNKNOWN"))
+                                                               customerName="가상물류", actionType="UNKNOWN"))
 
     assert draft.generatedBy == "hybrid-template"
-    assert "대성물류 담당자님" in draft.body
+    assert "가상물류 담당자님" in draft.body
+
+
+def test_truncated_json_keeps_finished_items():
+    from app.llm.base import parse_json_object
+
+    cut = '{"discussion":[{"text":"가{","evidence":"\\"나\\""},{"text":"다","evidence":"라"}],"commitments":[{"text":"마","evi'
+    with pytest.raises(LLMError):
+        parse_json_object(cut)
+    assert parse_json_object(cut, truncated=True) == {
+        "discussion": [{"text": "가{", "evidence": '"나"'}, {"text": "다", "evidence": "라"}]}
+    assert parse_json_object('{"a": [{"b": 1}]}', truncated=True) == {"a": [{"b": 1}]}
+    with pytest.raises(LLMError):
+        parse_json_object('{"a": [{"b": ', truncated=True)

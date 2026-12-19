@@ -37,7 +37,6 @@
 .people-person-card p { color: #616b7c; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
 .people-person-id { display: block; margin-top: 4px; color: #9aa3b3; font-size: 13px; overflow-wrap: anywhere; }
 .people-badge { display: inline-flex; flex: 0 0 auto; align-items: center; border-radius: 5px; padding: 2px 6px; font-size: 13px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
-.people-badge.blue { color: #2564b6; background: #edf4ff; }
 .people-badge.amber { color: #94711f; background: #fff6da; }
 .people-badge.purple { color: #8057af; background: #f6efff; }
 .people-badge.cyan { color: #20718a; background: #e8f8fc; }
@@ -58,7 +57,6 @@
 .people-button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 1px solid #dce3ee; border-radius: 8px; background: #fff; padding: 8px 11px; text-decoration: none; font-size: 13px !important; color: #5c7193 !important; font-weight: 550; white-space: nowrap; }
 .people-button:hover { background: #f5f8ff; }
 .people-button:disabled { color: #99a5b6 !important; background: #f6f8fc; border-color: #e9edf4; }
-.people-preview-toggle { flex: 0 0 auto; }
 .people-next-meeting { margin-top: 1px; }
 .people-profile-details { margin: 12px 0 0 60px; }
 .people-profile-details > summary { display: inline-flex; align-items: center; gap: 5px; color: #8a95a6; cursor: pointer; font-size: 13px; list-style: none; }
@@ -110,14 +108,12 @@
 .people-loading { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 45px 10px; color: #8c9aaf; font-size: 13px; }
 .people-error { padding: 10px 12px; margin: 10px 0 12px; border: 1px solid #f8dcda; border-radius: 8px; color: #b86462; background: #fff9f9; font-size: 13px; }
 .people-error button { margin-top: 5px; }
-.people-preview-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px solid #dce8fb; background: #edf4ff; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; color: #607ba5; font-size: 13px; }
 .people-load-more { padding-bottom: 16px; text-align: center; }
 .people-spin { animation: people-spin 1.4s linear infinite; }
 @keyframes people-spin { to { transform: rotate(360deg); } }
 @media (min-width: 1600px) { .people-columns { grid-template-columns: 330px minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 1180px) { .people-page { padding: 24px 20px; } .people-columns { grid-template-columns: 260px minmax(0, 1fr); gap: 14px; } .people-detail-panel { padding: 19px 18px 0; } .people-profile-heading { flex-wrap: wrap; } .people-next-meeting { margin-left: 60px; } }
 @media (max-width: 1000px) { .people-columns { grid-template-columns: minmax(0, 1fr); } .people-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 285px; overflow-y: auto; } .people-page-header > div { display: block; } .people-page-header p { margin-top: 5px; } .people-profile-heading { flex-wrap: nowrap; } .people-next-meeting { margin-left: 0; } }
-@media (max-width: 680px) { .people-page { padding: 20px 14px 40px; } .people-page-header { align-items: flex-start; gap: 10px; flex-wrap: wrap; } .people-preview-toggle { padding: 7px 8px; } .people-list-panel { padding: 16px; } .people-list { grid-template-columns: minmax(0, 1fr); } .people-detail-panel { min-height: 300px; padding: 19px 16px 0; } .people-profile-heading { flex-wrap: wrap; } .people-next-meeting { margin-left: 60px; } .people-profile-details { margin-left: 0; } .people-timeline-card { padding: 12px; gap: 8px; } .people-tabs { justify-content: space-between; gap: 8px; } .people-tabs button { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .people-spin { animation: none; } .people-person-card { transition: none; } }
 
 .people-merge { margin: 10px 0 0 60px; padding-bottom: 14px; }
@@ -136,7 +132,9 @@
 .people-merge-comparison p { margin-top: 5px; }
 .people-merge-audit { padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; display: grid; gap: 8px; }
 .people-merge-audit summary { cursor: pointer; }
-.people-merge-submit { justify-self: start; color: #fff; background: #245cff; }
+.people-merge-submit { justify-self: start; color: #fff !important; background: #245cff; border-color: #245cff; }
+.people-merge-submit:hover { background: #1d4fe0; }
+.people-merge-submit:disabled { color: #99a5b6 !important; background: #f6f8fc; border-color: #e9edf4; }
 @media (max-width: 700px) { .people-merge-comparison { grid-template-columns: 1fr; } }
 .people-page .people-list { margin-top: 14px; }
 .people-page-header .people-button { text-decoration: none; }

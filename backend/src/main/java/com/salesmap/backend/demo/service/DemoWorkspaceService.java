@@ -133,7 +133,7 @@ public class DemoWorkspaceService {
                 demoEmail,
                 owner.getName(),
                 "demo-" + UUID.randomUUID(),
-                owner.getRole(),
+                User.ROLE_USER,
                 UserStatus.ACTIVE
         ));
         integrationRepository.save(new Integration(

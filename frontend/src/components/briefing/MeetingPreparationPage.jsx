@@ -104,7 +104,7 @@ export function MeetingPreparationPage() {
               ))}
             </div>
           </div>
-          {data.meetingAt && !data.onCalendar && <p className="mt-3 text-xs text-amber-700">앱 일정에만 저장돼 있어요. 구글 캘린더에는 아직 올라가지 않았어요.</p>}
+          {data.meetingAt && !data.onCalendar && <p className="mt-3 text-xs text-slate-500">앱 일정에 등록돼 있어요. 시간을 바꾸려면 다시 등록해 주세요.</p>}
           {data.status === 'CONFIRMED' && !data.onCalendar && <TaskCalendarRegistrationButton taskId={data.taskId} dueDate={data.dueDate} onRegistered={(schedule) => setState((old) => ({ ...old, data: { ...old.data, meetingAt: schedule.scheduleDateTime, onCalendar: Boolean(schedule.googleCalendarEventId) } }))} />}
         </section>
 

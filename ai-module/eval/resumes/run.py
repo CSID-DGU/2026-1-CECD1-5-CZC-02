@@ -4,9 +4,9 @@
     python -m eval.resumes.run                                  # 가짜 개발셋(dev/cases.json), 세 방식
     python -m eval.resumes.run --modes rule                     # 규칙만 (Ollama 없이)
     OLLAMA_MODEL_RESUME=qwen2.5:7b python -m eval.resumes.run   # 다른 모델로
-    # 실제 이력서(레포 밖 .private)는 숫자만 출력·저장한다. 정답이 없으면 정답 없이 셀 수 있는 지표만 낸다
-    python -m eval.resumes.run --docx-dir ../.private/resumes/work/docx --gold-dir ../.private/resumes/eval/gold \
-        --ids-file ../.private/resumes/eval/ids.txt --output ../.private/resumes/eval/results/hybrid.json
+    # 실제 이력서(저장소 밖)는 숫자만 출력·저장한다. 정답이 없으면 정답 없이 셀 수 있는 지표만 낸다
+    python -m eval.resumes.run --docx-dir <저장소 밖 폴더>/work/docx --gold-dir <저장소 밖 폴더>/eval/gold \
+        --ids-file <저장소 밖 폴더>/eval/ids.txt --output <저장소 밖 폴더>/eval/results/hybrid.json
 
 실제 이력서는 개인정보다. 이 스크립트는 프로필 내용(이름·회사·근거 글)을 출력하거나 저장하지 않는다 (--save-profiles는
 가짜 개발셋에서만 허용). LLM은 Ollama만 부른다 (app/resumes/llm_extract.py).
@@ -21,8 +21,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.resumes import llm_extract
 from app.resumes.docx_reader import DocxError, read_docx
 from app.resumes.engine import extract_resume, schema_errors
-from app.resumes.fake_docx import build_docx
-from app.resumes.samples import FREE_TEXT_RESUME, card_resume_blocks
+from app.llm import local_provider
+from eval.resumes.fake_docx import build_docx
+from eval.resumes.samples import FREE_TEXT_RESUME, card_resume_blocks
 from eval.resumes.score import predicted, print_report, score_case, summarize
 
 DEV_CASES = Path(__file__).resolve().parent / "dev" / "cases.json"
@@ -123,11 +124,11 @@ def main() -> None:
                            if profile["format"] == "TABLE_CARD"}
 
     print(f"이력서 추출 평가 — {'실제 이력서(숫자만)' if real else '가짜 개발셋'} {len(inputs)}건, 기준일 {REFERENCE}, "
-          f"LLM 모델 {llm_extract.RESUME_MODEL}")
+          f"LLM 모델 {local_provider().model_for("resume")}")
     print_report(results)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"createdAt": datetime.now().isoformat(timespec="seconds"), "model": llm_extract.RESUME_MODEL,
+        payload = {"createdAt": datetime.now().isoformat(timespec="seconds"), "model": local_provider().model_for("resume"),
                    "split": "real" if real else "dev", "referenceDate": REFERENCE.isoformat(), "summary": results,
                    "cases": cases}
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -19,12 +19,9 @@ function NewPersonForm({ form, setForm, disabled, onSubmit }) {
   const edit = event => setForm(previous => ({ ...previous, [event.target.name]: event.target.value }));
   return <form onSubmit={onSubmit} className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/30 p-3">
     <p className="text-xs text-slate-600">새 사람을 등록하기 전에 이름과 현재 소속을 확인해 주세요.</p>
-    {[['name','대표 이름 · 호칭 제외'],['company','현재 소속 · 모르면 비워 두기'],['email','이메일 · 모르면 비워 두기'],['phone','전화 · 모르면 비워 두기']].map(([name,label]) =>
+    {[['name','대표 이름 · 호칭 제외'],['company','현재 소속 · 모르면 비워 두기'],['title','직함 · 모르면 비워 두기'],['email','이메일 · 모르면 비워 두기'],['phone','전화 · 모르면 비워 두기']].map(([name,label]) =>
       <label key={name} className="block text-xs text-slate-600">{label}<input className={input} name={name} value={form[name]} disabled={disabled}
         required={name === 'name'} onChange={edit} autoComplete="off" /></label>)}
-    <label className="block text-xs text-slate-600">데이터 유형<select className={input} name="isSynthetic" value={form.isSynthetic} onChange={edit} required disabled={disabled}>
-      <option value="">선택해 주세요</option><option value="true">가상 테스트 인물</option><option value="false">실제 인물</option>
-    </select></label>
     <button type="submit" className={`${button} border-violet-300 text-violet-700`} disabled={disabled}>새 인물 등록 후 선택 저장</button>
   </form>;
 }
@@ -44,8 +41,8 @@ export function IdentityCandidateRow({ participant, item, people = {}, readOnly,
   const [creating, setCreating] = useState(resolution?.decision === 'NEW' && resolution?.decidedBy !== 'HUMAN' && hasIdentityClue(resolution?.mention));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ name: resolution?.mention?.name || '', company: resolution?.mention?.company || '',
-    email: resolution?.mention?.email || '', phone: resolution?.mention?.phone || '', isSynthetic: '' });
+  const [form, setForm] = useState({ name: resolution?.mention?.name || '', company: resolution?.mention?.company || '', title: '',
+    email: resolution?.mention?.email || '', phone: resolution?.mention?.phone || '' });
   const human = resolution?.decidedBy === 'HUMAN';
   const disabled = Boolean(readOnly || busy || (human && !editing) || !item || !noteId);
   const missing = resolution && !hasIdentityClue(resolution.mention);

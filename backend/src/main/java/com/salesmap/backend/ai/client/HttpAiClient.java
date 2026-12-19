@@ -14,7 +14,6 @@ import com.salesmap.backend.ai.dto.AiReplyDraftResponse;
 import com.salesmap.backend.ai.exception.AiClientException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -28,7 +27,6 @@ import java.time.Duration;
 import java.util.Map;
 
 @Component
-@ConditionalOnProperty(name = "ai.module.mode", havingValue = "http")
 public class HttpAiClient implements AiClient {
 
     private static final Logger log = LoggerFactory.getLogger(HttpAiClient.class);

@@ -11,6 +11,7 @@ public record UserResponse(
         String name,
         String role,
         UserStatus status,
+        boolean mustChangePassword,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -22,6 +23,7 @@ public record UserResponse(
                 user.getName(),
                 user.getRole(),
                 user.getStatus(),
+                user.isMustChangePassword(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );

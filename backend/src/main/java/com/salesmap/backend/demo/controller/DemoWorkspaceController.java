@@ -4,15 +4,18 @@ import com.salesmap.backend.demo.dto.DemoStatusResponse;
 import com.salesmap.backend.demo.service.DemoWorkspaceService;
 import com.salesmap.backend.global.response.ApiResponse;
 import com.salesmap.backend.global.security.CustomUserPrincipal;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// 설정에 DEMO_MODE=true가 있을 때만 열린다.
 // 데모 모드 중에도 켜고 끄는 주체는 로그인한 실제 사용자이므로 ownerUserId를 쓴다.
 @RestController
 @RequestMapping("/api/dev/demo")
+@ConditionalOnProperty(name = "demo.enabled", havingValue = "true")
 public class DemoWorkspaceController {
 
     private final DemoWorkspaceService demoWorkspaceService;

@@ -19,9 +19,9 @@ test('missing clues include blanks, title-only names and unusable contacts', () 
 });
 test('registration requires explicit name and data type and does not invent missing fields', () => {
   assert.throws(() => registrationBody({name:' '}));
-  assert.throws(() => registrationBody({name:'가상인물',isSynthetic:''}));
-  assert.deepEqual(registrationBody({name:' 가상인물 ',isSynthetic:'true'}),{
-    name:'가상인물',company:null,emails:[],phones:[],channels:[],nameVariants:[],companyHistory:[],isSynthetic:true,
+  assert.throws(() => registrationBody({name:' '}));
+  assert.deepEqual(registrationBody({name:' 가상인물 ',title:' 과장 '}),{
+    name:'가상인물',company:null,title:'과장',emails:[],phones:[],channels:[],nameVariants:[],companyHistory:[],isSynthetic:false,
   });
 });
 test('uses only server selection endpoint with version, not separate person/revision writes', async () => {

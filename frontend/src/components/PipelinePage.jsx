@@ -121,7 +121,7 @@ export function PipelinePage() {
               >
                 고객사 딜 진행 현황
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-slate-500">
+              <p className="mt-2 max-w-2xl break-keep text-sm text-slate-500">
                 수집된 메일의 AI 분석 결과를 고객사 기준으로 묶어, 각 딜이 지금 어느 단계에 있는지와 다음 할 일을 자동으로 정리합니다.
               </p>
             </div>

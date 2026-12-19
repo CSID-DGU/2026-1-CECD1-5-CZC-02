@@ -38,8 +38,9 @@ export function ReminderModal({ isOpen, onClose, reminder }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      {/* 항목이 많거나 화면이 낮아도 제목과 확인 버튼은 항상 보이고, 가운데 내용만 스크롤된다. */}
+      <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className={`flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br ${accent.from} ${accent.to} shadow-sm`}>
               <Bell className="h-4 w-4 text-white" />
@@ -53,7 +54,7 @@ export function ReminderModal({ isOpen, onClose, reminder }) {
           </button>
         </div>
 
-        <div className="space-y-4 px-5 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
           {isUrgent && (
             <div className="rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-orange-50/60 p-3 text-left">
               <p className="text-xs font-semibold text-rose-600">곧 시작되는 일정입니다</p>
@@ -127,7 +128,7 @@ export function ReminderModal({ isOpen, onClose, reminder }) {
           )}
         </div>
 
-        <div className="border-t border-slate-200 px-5 py-4">
+        <div className="shrink-0 border-t border-slate-200 px-5 py-4">
           <button
             onClick={onClose}
             className={`w-full rounded-lg bg-gradient-to-r ${accent.from} ${accent.to} py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90`}

@@ -3,6 +3,7 @@ package com.salesmap.backend.integration.entity;
 import com.salesmap.backend.global.entity.BaseEntity;
 import com.salesmap.backend.user.entity.User;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -11,7 +12,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -45,12 +45,12 @@ public class Integration extends BaseEntity {
     @Column(nullable = false, length = 255)
     private String externalAccountId;
 
-    @Lob
-    @Column(nullable = false)
+    @Convert(converter = TokenEncryptionConverter.class)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String accessToken;
 
-    @Lob
-    @Column(nullable = false)
+    @Convert(converter = TokenEncryptionConverter.class)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String refreshToken;
 
     @Column(nullable = false)

@@ -10,8 +10,8 @@ from app.llm.base import LLMError, LLMResponse
 from app.main import app
 from app.resumes.docx_reader import DocxError
 from app.resumes.engine import extract_resume, schema_errors
-from app.resumes.fake_docx import build_docx
-from app.resumes.samples import CARD_EXPECTED, FREE_TEXT_RESUME, card_resume_docx
+from eval.resumes.fake_docx import build_docx
+from eval.resumes.samples import CARD_EXPECTED, FREE_TEXT_RESUME, card_resume_docx
 
 REF = date(2026, 11, 24)
 
@@ -258,31 +258,21 @@ def test_llm_failure_returns_rule_result_with_reason():
     assert "connection refused" in result.fallback_reason
 
 
-def test_resume_llm_uses_only_local_ollama(monkeypatch):
-    """개인정보라 공용 router(OpenAI 가능)를 쓰지 않고 Ollama 제공자만 쓴다."""
-    calls = []
-
-    class FakeOllama:
-        def __init__(self, **kwargs):
-            calls.append(kwargs)
-
-        def generate(self, request):
-            return LLMResponse(data={}, provider="ollama", model=kwargs_model())
-
-    def kwargs_model():
-        return calls[-1]["model"]
-
-    monkeypatch.setattr("app.llm.ollama_provider.OllamaProvider", FakeOllama)
-    monkeypatch.setenv("LLM_PROVIDER", "openai")
-    response = llm_extract.ollama_generate(llm_extract.LLMRequest(task="resume", system="s", user="u", json_schema={}))
-    assert response.provider == "ollama" and calls and calls[0]["task_models"] == {}
+def test_resume_llm_never_goes_to_openai(monkeypatch):
+    """개인정보라 LLM_PROVIDER=openai여도 사내 모델만 쓴다."""
+    monkeypatch.setattr("app.llm.router.LLM_PROVIDER", "openai")
+    monkeypatch.setattr("app.llm.router.OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr("app.llm.ollama_provider.OllamaProvider.generate",
+                        lambda self, request: LLMResponse(data={}, provider="ollama", model=self.model_for(request.task)))
+    response = llm_extract.local_generate(llm_extract.LLMRequest(task="resume", system="s", user="u", json_schema={}))
+    assert response.provider == "ollama"
 
 
 # ---------- 라우트 ----------
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(llm_extract, "ollama_generate", fake_free_text_llm)
+    monkeypatch.setattr(llm_extract, "local_generate", fake_free_text_llm)
     return TestClient(app)
 
 

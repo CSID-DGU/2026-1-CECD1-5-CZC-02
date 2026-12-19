@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, Check, ChevronDown, ChevronUp, Loader2, RefreshCw } from 'lucide-react';
 import { getConfirmedTasks, getTodayBriefing } from '../../api/briefings';
+import { getContactGaps } from '../../api/contactGaps';
 import { getApiErrorMessage } from '../../api/errors';
 import { getMeetingNotes } from '../../api/meetingNotes';
 import { getNotificationSettings } from '../../api/notifications';
@@ -13,7 +14,7 @@ import { kstDate } from '../morningBundle';
 import { TaskCalendarRegistrationButton } from '../briefing/TaskCalendarRegistrationButton';
 import { taskTypeLabel } from '../briefing/taskTypeLabel';
 import { listTasks, loadTask, saveTask } from '../tasks/taskApi';
-import { dayItems, dueLabel, nextMeetings, pendingSummary, nextSevenDays, shortDate } from './todayUtils';
+import { contactGapText, dayItems, dueLabel, nextMeetings, pendingSummary, nextSevenDays, shortDate } from './todayUtils';
 
 const TONES = {
   red: 'bg-red-50 text-red-700',
@@ -24,6 +25,7 @@ const TONES = {
 };
 const CARD = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
 const TASKS_SHOWN = 6;
+const GAPS_SHOWN = 5;
 
 function Metric({ label, value, tone, onClick }) {
   return (
@@ -51,7 +53,7 @@ function TaskRow({ task, today, onComplete, completing, onRegistered }) {
             {task.meeting && <Link to={`/briefing/preparation/${task.taskId}`} className="text-blue-600 hover:underline">준비 브리핑</Link>}
             {['PROPOSAL_SUBMISSION', 'SOURCING_START'].includes(task.taskType)
               && <Link to={`/talents/match/${task.taskId}`} className="text-blue-600 hover:underline">후보 추천</Link>}
-            {task.meetingAt && <span className={task.onCalendar ? 'text-emerald-700' : 'text-amber-700'}>{task.onCalendar ? '캘린더' : '앱 일정'} {shortDate(task.meetingAt.slice(0, 10))} {task.meetingAt.slice(11, 16)}</span>}
+            {task.meetingAt && <span className={task.onCalendar ? 'text-emerald-700' : 'text-slate-600'}>{task.onCalendar ? '캘린더' : '앱 일정'} {shortDate(task.meetingAt.slice(0, 10))} {task.meetingAt.slice(11, 16)}</span>}
             {!task.onCalendar && <button type="button" onClick={() => setRegistering((value) => !value)} aria-expanded={registering} className="text-blue-600 hover:underline">{task.meetingAt ? '캘린더에 다시 등록' : '캘린더에 등록'}</button>}
           </div>
           {registering && !task.onCalendar && <TaskCalendarRegistrationButton taskId={task.taskId} dueDate={task.dueDate} onRegistered={onRegistered} />}
@@ -76,6 +78,7 @@ async function loadAll(today) {
     talents: listTalents({ status: 'DRAFT' }),
     unanswered: getUnansweredSources(),
     settings: getNotificationSettings(),
+    contactGaps: getContactGaps(),
   }).map(async ([key, promise]) => {
     try {
       return [key, await promise, null];
@@ -98,6 +101,7 @@ export function TodayPage() {
   const [completing, setCompleting] = useState(false);
   const [notice, setNotice] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const [showAllGaps, setShowAllGaps] = useState(false);
   const [showMonth, setShowMonth] = useState(false);
 
   const reload = useCallback(async () => {
@@ -157,6 +161,7 @@ export function TodayPage() {
   const meetings = nextMeetings(data?.confirmed, today);
   const tomorrowMeetings = briefing ? briefing.tomorrowPreparation.filter((task) => task.meeting).length : null;
   const days = nextSevenDays(today);
+  const gaps = data?.contactGaps?.items || [];
 
   if (loading) {
     return <div className="flex h-full min-h-64 items-center justify-center text-sm text-slate-500"><Loader2 className="mr-2 h-5 w-5 animate-spin" />오늘 할 일을 불러오는 중이에요.</div>;
@@ -166,7 +171,8 @@ export function TodayPage() {
     <div className="h-full overflow-y-auto p-6 text-left">
       <div className="mx-auto max-w-6xl space-y-5">
         {notice && (
-          <p role="status" className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${notice.error ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
+          // 목록 아래쪽에서 완료를 눌러도 "되돌리기"가 보이도록 화면 위에 붙여 둔다.
+          <p role="status" className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-md ${notice.error ? 'border-red-200 bg-red-50 text-red-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
             <span>{notice.text}</span>
             <span className="flex shrink-0 gap-3 font-semibold">
               {notice.undo && <button type="button" disabled={completing} onClick={() => undo(notice.undo)} className="hover:underline">되돌리기</button>}
@@ -252,6 +258,32 @@ export function TodayPage() {
                 {data.unanswered?.length > 0 && <Link to="/history?filter=unanswered" className="text-blue-600 hover:underline">답장 안 한 메일 {data.unanswered.length}건</Link>}
               </div>
             </section>
+
+            {data.errors.contactGaps && <section className={CARD}><p role="alert" className="text-sm text-red-600">연락이 뜸한 고객을 불러오지 못했어요. {data.errors.contactGaps}</p></section>}
+            {gaps.length > 0 && (
+              <section className={CARD} aria-label="연락이 뜸한 고객">
+                <h2 className="text-lg font-bold text-slate-900">연락이 뜸한 고객 {gaps.length}명</h2>
+                <p className="mb-3 mt-0.5 text-xs text-slate-500">확정한 회의록 기준으로 {data.contactGaps.firstMonths}개월 넘게 만난 기록이 없어요.</p>
+                <ul className="space-y-2">
+                  {(showAllGaps ? gaps : gaps.slice(0, GAPS_SHOWN)).map((gap) => (
+                    <li key={gap.personId} className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link to={`/people?personId=${gap.personId}`} className="break-words text-sm font-semibold text-slate-800 hover:underline">{gap.name}{gap.company ? ` · ${gap.company}` : ''}</Link>
+                        <p className="text-xs text-slate-500">{contactGapText(gap)}</p>
+                      </div>
+                      <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${gap.stage === 'SECOND' ? TONES.red : TONES.amber}`}>
+                        {gap.stage === 'SECOND' ? data.contactGaps.secondMonths : data.contactGaps.firstMonths}개월 이상
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {gaps.length > GAPS_SHOWN && (
+                  <button type="button" onClick={() => setShowAllGaps((value) => !value)} className="mt-3 w-full rounded-lg border border-slate-200 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                    {showAllGaps ? '접기' : `${gaps.length - GAPS_SHOWN}명 더 보기`}
+                  </button>
+                )}
+              </section>
+            )}
           </div>
         </div>
 
@@ -271,7 +303,7 @@ export function TodayPage() {
               const items = dayItems(date, data.schedules, data.confirmed);
               return (
                 <div key={date} className={`min-h-20 rounded-xl border p-2 ${date === today ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200'}`}>
-                  <p className={`text-xs font-semibold ${date === today ? 'text-blue-700' : 'text-slate-500'}`}>{shortDate(date)}{date === today && ' 오늘'}</p>
+                  <p className={`break-keep text-xs font-semibold ${date === today ? 'text-blue-700' : 'text-slate-500'}`}>{shortDate(date)}{date === today && ' 오늘'}</p>
                   {items.slice(0, 3).map((item) => (
                     <p key={item.key} title={item.text}
                       className={`mt-1 truncate rounded px-1.5 py-0.5 text-[11px] ${item.kind === 'due' ? TONES.amber : item.kind === 'meeting' ? TONES.violet : TONES.blue}`}>{item.text}</p>

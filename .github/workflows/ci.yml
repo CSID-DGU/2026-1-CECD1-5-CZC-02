@@ -24,7 +24,7 @@ jobs:
           if [[ "$BRANCH" =~ ^s2/(a|b|c|d|common)-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
             echo "OK: $BRANCH"
           else
-            echo "::error::브랜치 이름 '$BRANCH'이(가) 2학기 규칙에 맞지 않습니다. 예) s2/a-identity-baseline, s2/common-ci-setup (docs/project/workflow.md 참고)"
+            echo "::error::브랜치 이름 '$BRANCH'이(가) 규칙에 맞지 않습니다. 예) s2/a-identity-baseline, s2/common-ci-setup (AGENTS.md의 '코드 스타일' 참고)"
             exit 1
           fi
 
@@ -42,8 +42,8 @@ jobs:
           cache: pip
           cache-dependency-path: ai-module/requirements-test.txt
       - run: pip install -r requirements-test.txt
-      # tests/ + 담당 폴더(app/<도메인>/, ml/<과제>/) 안의 test_*.py까지 (D-021)
-      - run: python -m pytest tests app ml -q
+      # tests/ + 도메인 폴더(app/<도메인>/) 안의 test_*.py까지 (D-021)
+      - run: python -m pytest tests app -q
 
   backend:
     name: 백엔드 단위 테스트
@@ -76,4 +76,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build

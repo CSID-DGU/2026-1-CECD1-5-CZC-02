@@ -28,16 +28,15 @@ test('promise records show original evidence and do not claim open status', () =
 test('people screen shares the existing app menu and account header without a second sidebar', async () => {
   const { MemoryRouter } = await import('react-router-dom');
   const { DashboardLayout } = await vite.ssrLoadModule('/src/components/DashboardLayout.jsx');
-  const { PeopleScreen } = await vite.ssrLoadModule('/src/components/identity/PeopleScreen.jsx');
+  const { PeoplePage } = components;
   const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
   try {
     const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/people'] },
-      createElement(DashboardLayout, null, createElement(PeopleScreen))));
+      createElement(DashboardLayout, null, createElement(PeoplePage))));
     assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
     assert.match(html, /로그아웃/);
     assert.match(html, /사람 목록/);
-    assert.doesNotMatch(html, /가상 화면 예시/);
     assert.match(html, /메일 고객 타임라인/);
     const peopleLink=html.match(/<button[^>]*aria-current="page"[\s\S]*?<\/button>/)?.[0];
     assert.match(peopleLink,/lucide-contact-round/);

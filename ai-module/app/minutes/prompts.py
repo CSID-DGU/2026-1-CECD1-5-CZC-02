@@ -1,4 +1,4 @@
-"""회의록 LLM 지시문·출력 스키마. 문항 나누는 규칙은 decisions.md D-018과 eval/minutes/README.md를 따른다.
+"""회의록 LLM 지시문·출력 스키마. 문항 나누는 규칙은 docs/project/decisions.md D-018과 eval/minutes/README.md를 따른다.
 
 출력 스키마는 OpenAI Structured Outputs(strict)에도 쓰이므로 모든 필드를 required로 두고, 없는 값은 빈 배열·null이다.
 """
@@ -169,9 +169,9 @@ MAIL_FULL_SYSTEM_PROMPT = f"""너는 한국어 B2B 영업 메일(한 통 또는 
 {json.dumps(MAIL_EXAMPLE_OUTPUT, ensure_ascii=False)}"""
 
 
-def build_user_prompt(text: str, occurred_at, location, names, max_chars: int = 6000, is_email: bool = False) -> str:
+def build_user_prompt(text: str, occurred_at, location, names, is_email: bool = False) -> str:
     if is_email:
         meta = f"일시(마지막 메일): {occurred_at or '모름'} / 상대(고객 측): {', '.join(names) or '모름'}"
-        return f"{meta}\n\n메일:\n{text[:max_chars]}"
+        return f"{meta}\n\n메일:\n{text}"
     meta = f"일시: {occurred_at or '모름'} / 장소: {location or '모름'} / 만난 사람: {', '.join(names) or '모름'}"
-    return f"{meta}\n\n메모:\n{text[:max_chars]}"
+    return f"{meta}\n\n메모:\n{text}"

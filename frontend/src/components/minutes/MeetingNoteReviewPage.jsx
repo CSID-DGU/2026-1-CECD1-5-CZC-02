@@ -469,9 +469,9 @@ export function MeetingNoteReviewPage() {
 
         {note.llmFallbackReason && (
           <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-left text-xs text-amber-800">
-            {note.llmProvider === 'mock'
-              ? 'AI 모듈을 부르지 않는 mock 모드라 샘플 회의록이에요.'
-              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.`}
+            {note.meetingNote?.generatedBy === 'LLM'
+              ? '원문이 길어 AI가 일부를 정리하지 못했을 수 있어요. 원문과 비교해 빠진 내용을 채워 주세요.'
+              : 'AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.'}
           </p>
         )}
 
@@ -664,11 +664,11 @@ export function MeetingNoteReviewPage() {
             ) : meetingNote.status === 'CONFIRMED' ? (
               <span>
                 <b className="text-emerald-700">확정된 회의록</b>
-                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
+                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 수정 기록으로 남음'}
               </span>
             ) : (
               <span>
-                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
+                확정하면: 회의록이 확정되고 고친 내용은 <b>수정 기록</b>으로 남아요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
                 {isDirty && <span className="ml-2 text-amber-700">· 저장 안 한 수정 있음</span>}
                 {confirmBlockedReason && <span className="mt-1 block text-xs text-amber-700">{confirmBlockedReason}</span>}
               </span>
