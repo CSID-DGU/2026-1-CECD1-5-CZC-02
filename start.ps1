@@ -171,7 +171,7 @@ function Start-App($name, $file, $arguments, $folder, $url, $seconds, $mainLog) 
     if ($reason) { Write-Host "`n원인: $reason" -ForegroundColor Yellow }
     else { $lines | Where-Object { $_ -and $_ -notmatch '^\s+at |common frames omitted' } | Select-Object -Last 12 | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray } }
     & (Join-Path $root 'stop.ps1') | Out-Null
-    Stop-WithMessage "$name 을(를) 켜지 못했습니다. 위 내용과 logs 폴더를 확인하세요. (사용자 매뉴얼의 '문제가 생겼을 때' 참고)"
+    Stop-WithMessage "$name 을(를) 켜지 못했습니다. 위 내용과 logs 폴더를 확인하세요. (사용자 매뉴얼의 '문제 해결' 참고)"
 }
 
 $env:PYTHONUTF8 = '1'

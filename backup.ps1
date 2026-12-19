@@ -1,7 +1,7 @@
 ﻿<#
 DB와 설정 파일을 backups 폴더에 날짜별로 복사한다. 켜 둔 채로 실행해도 된다.
   .\backup.cmd
-되돌리는 방법은 사용자 매뉴얼의 '백업과 복구'를 본다.
+되돌리는 방법은 사용자 매뉴얼의 '백업과 업데이트'를 본다.
 #>
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
