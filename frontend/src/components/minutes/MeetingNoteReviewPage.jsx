@@ -469,9 +469,7 @@ export function MeetingNoteReviewPage() {
 
         {note.llmFallbackReason && (
           <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-left text-xs text-amber-800">
-            {note.llmProvider === 'mock'
-              ? 'AI 모듈을 부르지 않는 mock 모드라 샘플 회의록이에요.'
-              : `AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.`}
+            AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.
           </p>
         )}
 

@@ -11,6 +11,9 @@ export const MENU = [
   { key: 'settings', path: '/settings', label: '설정' },
 ];
 
+// 관리자에게만 보이는 메뉴
+export const ADMIN_MENU = { key: 'admin', path: '/admin', label: '관리자' };
+
 const SECTIONS = [
   [/^\/(today|briefing)(\/|$)/, 'today'],
   [/^\/(meeting-notes\/inbox|history)(\/|$)/, 'inbox'],
@@ -21,6 +24,7 @@ const SECTIONS = [
   [/^\/talents(\/|$)/, 'talents'],
   [/^\/pipeline(\/|$)/, 'pipeline'],
   [/^\/settings(\/|$)/, 'settings'],
+  [/^\/admin(\/|$)/, 'admin'],
 ];
 
 const TITLES = [
@@ -31,7 +35,7 @@ const TITLES = [
   [/^\/briefing\/preparation/, '미팅 준비'],
   [/^\/customers/, '고객 타임라인'],
   [/^\/settings\/gmail\/callback/, 'Gmail 연동'],
-  [/^\/messages\/(?!gmail$|jandi$)./, '메일 상세 및 AI 분석'],
+  [/^\/messages\/(?!gmail$)./, '메일 상세 및 AI 분석'],
 ];
 
 export function activeMenu(pathname) {
@@ -40,5 +44,5 @@ export function activeMenu(pathname) {
 
 export function pageTitle(pathname) {
   const special = TITLES.find(([pattern]) => pattern.test(pathname))?.[1];
-  return special || MENU.find((item) => item.key === activeMenu(pathname))?.label || 'SalesBreeze';
+  return special || [...MENU, ADMIN_MENU].find((item) => item.key === activeMenu(pathname))?.label || 'SalesBreeze';
 }

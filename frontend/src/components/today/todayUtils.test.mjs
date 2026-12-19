@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, dayItems, dueLabel, nextMeetings, nextSevenDays, pendingSummary, shortDate } from './todayUtils.js';
+import { addDays, contactGapText, dayItems, dueLabel, nextMeetings, nextSevenDays, pendingSummary, shortDate } from './todayUtils.js';
+
+test('contact gap says when we last met and never invents a meeting', () => {
+  assert.equal(contactGapText({ lastMetOn: '2026-11-12', baseDate: '2026-11-12', daysSince: 37 }), '마지막 미팅 11/12 (목) · 37일 전');
+  assert.equal(contactGapText({ lastMetOn: null, baseDate: '2026-11-01', daysSince: 48 }), '미팅 기록 없음 · 11/1 (일) 등록');
+});
 
 test('seven days start today so Sunday still shows tomorrow, and cross months', () => {
   assert.deepEqual(nextSevenDays('2026-11-29').slice(0, 3), ['2026-11-29', '2026-11-30', '2026-12-01']);

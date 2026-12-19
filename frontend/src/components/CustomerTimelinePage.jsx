@@ -40,7 +40,7 @@ function formatActivityType(type) {
     SCHEDULE_CREATED: '일정 생성',
     SCHEDULE_UPDATED: '일정 변경',
     SCHEDULE_CANCELED: '일정 삭제',
-    SALESMAP_REGISTERED: 'Salesmap 반영',
+    SALESMAP_REGISTERED: '승인 완료',
     REPLY_SENT: '답장 전송',
   };
 
@@ -151,7 +151,7 @@ export function CustomerTimelinePage() {
                 고객사별 타임라인
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-slate-500">
-                수집된 메일, AI 분석 결과, 일정 반영, Salesmap 등록 이력을 고객사 기준으로 정리합니다.
+                수집된 메일, AI 분석 결과, 일정 등록 이력을 고객사 기준으로 정리합니다.
               </p>
             </div>
             <button

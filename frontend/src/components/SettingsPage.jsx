@@ -1,30 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarCheck, CheckCircle2, FlaskConical, Link2, RotateCcw, Settings as SettingsIcon, Zap } from 'lucide-react';
+import { CheckCircle2, FlaskConical, KeyRound, Link2, RotateCcw, Settings as SettingsIcon, Zap } from 'lucide-react';
 import { getApiErrorMessage } from '../api/errors';
 import { disconnectGmailIntegration, getGmailAuthorizationUrl, getIntegrations } from '../api/integrations';
 import { disableAutoPipeline, enableAutoPipeline, getAutoPipelineStatus } from '../api/autoPipeline';
 import { disableDemo, enableDemo, getDemoStatus, resetDemo } from '../api/demo';
+import { getAuthOptions } from '../api/auth';
 import { MorningBriefingSettings } from './MorningBriefingSettings';
-import jandiIcon from '../assets/image-8.png';
-import jandiText from '../assets/image-9.png';
+import { PasswordForm } from './PasswordForm';
 import gmailIcon from '../assets/image-10.png';
 import gmailText from '../assets/image-14.png';
 
-function StatusBadge({ connected, pending = false }) {
+function StatusBadge({ connected }) {
   if (connected) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
         <CheckCircle2 className="h-3.5 w-3.5" />
         연결됨
-      </span>
-    );
-  }
-
-  if (pending) {
-    return (
-      <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600">
-        연동 준비 중
       </span>
     );
   }
@@ -116,7 +108,7 @@ function DemoModePanel() {
               </span>
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-              실제 Gmail 없이 고객사 6곳의 가짜 영업 메일로 전체 흐름을 시연합니다. 메일만 가짜이고
+              실제 Gmail 없이 고객사 6곳의 가짜 영업 메일로 전체 흐름을 둘러봅니다. 메일만 가짜이고
               AI 분석·딜 파이프라인·일정·답장 초안은 실제로 동작합니다. 켜져 있는 동안 실제 계정 데이터는 가려지고, 끄면 그대로 돌아옵니다.
               데모에서 보낸 답장과 등록한 일정은 외부(Gmail·Google Calendar)로 나가지 않습니다.
             </p>
@@ -183,7 +175,7 @@ function InfoRow({ label, value }) {
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [integrations, setIntegrations] = useState([]);
-  const [companyName, setCompanyName] = useState(() => localStorage.getItem('salesmapCompany') || '');
+  const [demoAvailable, setDemoAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isConnectingGmail, setIsConnectingGmail] = useState(false);
   const [isDisconnectingGmail, setIsDisconnectingGmail] = useState(false);
@@ -222,6 +214,14 @@ export function SettingsPage() {
   useEffect(() => {
     loadIntegrations();
   }, [loadIntegrations]);
+
+  useEffect(() => {
+    let ignore = false;
+    getAuthOptions()
+      .then((options) => { if (!ignore) setDemoAvailable(options.demoAvailable); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -342,13 +342,13 @@ export function SettingsPage() {
           <div className="relative flex items-start justify-between gap-4">
             <div className="text-left">
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600">
-                <SettingsIcon className="h-3.5 w-3.5" /> 계정 관리
+                <SettingsIcon className="h-3.5 w-3.5" /> 내 계정
               </p>
               <h2 className="mt-1 text-[26px] leading-tight tracking-tight text-slate-900" style={{ fontFamily: 'var(--display)', fontWeight: 700 }}>
-                계정 설정
+                설정
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-slate-500">
-                Gmail 수집, Google Calendar 경유 Salesmap 등록, 연동 회사명을 관리합니다.
+                메일 자동 분석, 아침 브리핑, Google 계정 연결, 비밀번호를 관리합니다.
               </p>
             </div>
           </div>
@@ -421,7 +421,7 @@ export function SettingsPage() {
             <Link2 className="absolute right-0 top-1 h-5 w-5 text-gray-400" />
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="mx-auto max-w-xl">
             <div className={`rounded-lg border p-4 ${gmailConnected ? 'border-green-200 bg-green-50/40' : 'border-gray-200 bg-white'}`}>
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -431,7 +431,7 @@ export function SettingsPage() {
                 <StatusBadge connected={gmailConnected} />
               </div>
               <p className="mb-4 text-sm leading-6 text-gray-600">
-                Gmail 메일을 수집하고 승인된 일정을 Google Calendar에 등록합니다.
+                Gmail 메일을 수집하고, 승인한 일정을 Google 캘린더에 등록합니다. 연결하지 않아도 회의록·할 일·사람·인력 기능은 모두 쓸 수 있습니다.
               </p>
               <div className="space-y-2 border-t border-gray-100 pt-3">
                 <InfoRow label="연결 계정" value={gmailIntegration?.externalAccountId} />
@@ -456,87 +456,23 @@ export function SettingsPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <img src={jandiIcon} alt="Jandi Icon" className="h-6 w-6 object-contain" />
-                  <img src={jandiText} alt="JANDI" className="h-4 object-contain" style={{ mixBlendMode: 'darken' }} />
-                </div>
-                <StatusBadge connected={false} pending />
-              </div>
-              <p className="mb-4 text-sm leading-6 text-gray-600">
-                JANDI는 메시지 수집 API를 제공하지 않아 영업 활동 수집 소스로는 연결할 수 없습니다.
-                Incoming Webhook을 이용한 알림 발송은 검토 중입니다.
-              </p>
-              <div className="space-y-2 border-t border-gray-100 pt-3">
-                <InfoRow label="연결 계정" value="연결 안 됨" />
-                <InfoRow label="상태" value="연동 준비 중" />
-              </div>
-            </div>
-
-            <div className={`rounded-lg border p-4 ${gmailConnected ? 'border-green-200 bg-green-50/40' : 'border-gray-200 bg-white'}`}>
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <CalendarCheck className="h-6 w-6 text-green-600" />
-                  <span className="font-semibold text-gray-900">Salesmap</span>
-                </div>
-                <StatusBadge connected={gmailConnected} pending={!gmailConnected} />
-              </div>
-              <p className="mb-4 text-sm leading-6 text-gray-600">
-                승인된 일정을 Google Calendar에 등록하면 Salesmap 양방향 캘린더 연동으로 TODO에 반영됩니다.
-              </p>
-              <div className="space-y-2 border-t border-gray-100 pt-3">
-                <InfoRow label="연동 방식" value="Google Calendar 경유" />
-                <InfoRow label="가져오기 유형" value="미팅" />
-              </div>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50">
+              <KeyRound className="h-5 w-5 text-blue-600" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-bold text-slate-900" style={{ fontFamily: 'var(--display)' }}>비밀번호 바꾸기</h3>
+              <p className="mb-4 mt-1 text-sm text-slate-500">바꾸면 다른 기기의 로그인은 모두 끊겨요.</p>
+              <PasswordForm />
             </div>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="relative mb-5 flex items-center justify-center">
-            <div className="mx-auto text-center">
-              <h3 className="text-base font-semibold text-gray-900">Salesmap 연동 상태</h3>
-              <p className="mt-1 text-sm text-gray-500">
-                Salesmap 직접 쓰기 API 대신 Google Calendar 양방향 연동을 사용합니다.
-              </p>
-            </div>
-            <div className="absolute right-0 top-0">
-              <StatusBadge connected={gmailConnected} pending={!gmailConnected} />
-            </div>
-          </div>
-          <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <label className="mb-2 block text-sm font-medium text-gray-900">연동 회사명</label>
-            <input
-              type="text"
-              value={companyName}
-              onChange={(e) => {
-                setCompanyName(e.target.value);
-                localStorage.setItem('salesmapCompany', e.target.value.trim());
-              }}
-              className="w-full max-w-sm rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-              placeholder="예: 가상물류"
-            />
-            <p className="mt-1.5 text-xs text-gray-500">상단 바에 표시되는 회사명입니다.</p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-lg bg-gray-50 p-4">
-              <p className="text-sm font-medium text-gray-900">자동 동기화</p>
-              <p className="mt-1 text-sm text-gray-500">
-                Salesmap 등록 버튼을 누르면 승인된 일정이 Google Calendar에 생성됩니다.
-              </p>
-            </div>
-            <div className="rounded-lg bg-gray-50 p-4">
-              <p className="text-sm font-medium text-gray-900">연동 조건</p>
-              <p className="mt-1 text-sm text-gray-500">
-                Gmail 연결과 Salesmap 캘린더 양방향 설정이 모두 완료되어야 합니다.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <DemoModePanel />
+        {demoAvailable && <DemoModePanel />}
       </div>
     </div>
   );

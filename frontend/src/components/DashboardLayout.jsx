@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Settings, ContactRound, Wind, KanbanSquare, FlaskConical, NotebookPen, ClipboardCheck, ListChecks, Briefcase, Mail, Sun } from 'lucide-react';
-import { getMe } from '../api/auth';
+import { Settings, ContactRound, Wind, KanbanSquare, CalendarCheck, FlaskConical, NotebookPen, ShieldCheck, ClipboardCheck, ListChecks, Briefcase, Mail, Sun } from 'lucide-react';
+import { getAuthOptions, getMe } from '../api/auth';
 import { getIntegrations } from '../api/integrations';
 import { getDemoStatus } from '../api/demo';
 import { getSchedules } from '../api/schedules';
@@ -11,7 +11,7 @@ import { getTodayBriefing } from '../api/briefings';
 import { claimImmediateNotification, claimMorningBundle, getNotificationSettings } from '../api/notifications';
 import { buildMorningBundle, isPastMorningTime, kstDate } from './morningBundle';
 import { listTasks } from './tasks/taskApi';
-import { MENU, activeMenu, pageTitle as titleOf } from './menu';
+import { ADMIN_MENU, MENU, activeMenu, pageTitle as titleOf } from './menu';
 import { pendingSummary } from './today/todayUtils';
 import { ReminderModal } from './ReminderModal';
 import { ActivityProvider, ActivityToasts, AnalysisProgressChip } from './ActivityFeed';
@@ -27,6 +27,7 @@ const MENU_ICONS = {
   pipeline: KanbanSquare,
   inbox: ClipboardCheck,
   settings: Settings,
+  admin: ShieldCheck,
 };
 
 const THIRTY_MINUTES_STORAGE_PREFIX = 'schedule-30m-shown';
@@ -80,7 +81,6 @@ function userInitial(name, email) {
 export function DashboardLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [companyName, setCompanyName] = useState(() => localStorage.getItem('salesmapCompany') || '');
   const [gmailCalendarConnected, setGmailCalendarConnected] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [demoEnabled, setDemoEnabled] = useState(false);
@@ -111,14 +111,6 @@ export function DashboardLayout({ children }) {
       setShowReminder(true);
     }
   }, [currentReminder, reminderQueue]);
-
-  useEffect(() => {
-    const timerId = window.setTimeout(() => {
-      setCompanyName(localStorage.getItem('salesmapCompany') || '');
-    }, 0);
-
-    return () => window.clearTimeout(timerId);
-  }, [location]);
 
   useEffect(() => {
     let ignore = false;
@@ -155,16 +147,22 @@ export function DashboardLayout({ children }) {
     const fetchUser = async () => {
       try {
         const me = await getMe();
-        if (!ignore) {
-          setCurrentUser(me);
+        if (ignore) {
+          return;
         }
+        if (me.mustChangePassword) {
+          navigate('/password', { replace: true });
+          return;
+        }
+        setCurrentUser(me);
       } catch (error) {
         console.error('Failed to fetch current user:', error);
       }
     };
 
     fetchUser();
-    getDemoStatus()
+    getAuthOptions()
+      .then(({ demoAvailable }) => (demoAvailable ? getDemoStatus() : null))
       .then((status) => {
         if (!ignore) {
           setDemoEnabled(Boolean(status?.enabled));
@@ -175,7 +173,7 @@ export function DashboardLayout({ children }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [navigate]);
 
   // 인력 배지: 확인 전(초안) 이력서 수 (이력서를 올리거나 확정할 때 갱신)
   useEffect(() => {
@@ -313,12 +311,6 @@ export function DashboardLayout({ children }) {
     };
   }, [enqueueReminder, fetchSchedulesForReminder]);
 
-  const handleSalesmapClick = () => {
-    if (!gmailCalendarConnected) {
-      navigate('/settings');
-    }
-  };
-
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
     navigate('/login', { replace: true });
@@ -334,9 +326,7 @@ export function DashboardLayout({ children }) {
 
   const displayName = currentUser?.name || currentUser?.email || '사용자';
   const avatarText = userInitial(currentUser?.name, currentUser?.email);
-  // Salesmap 반영은 Google Calendar 양방향 연동으로 이루어지므로 Gmail·Calendar 연결 여부가 곧 연동 상태다.
-  const topSalesmapConnected = gmailCalendarConnected;
-  const topCompanyName = topSalesmapConnected ? (companyName || '연동된 회사') : 'Salesmap 연동';
+  const menu = currentUser?.role === 'ADMIN' ? [...MENU, ADMIN_MENU] : MENU;
 
   return (
     <>
@@ -353,7 +343,7 @@ export function DashboardLayout({ children }) {
 
           <nav className="overflow-x-auto md:flex-1 md:overflow-y-auto md:py-3" aria-label="메뉴">
             <div className="flex md:block">
-              {MENU.map((item) => {
+              {menu.map((item) => {
                 const Icon = MENU_ICONS[item.key];
                 const active = item.key === currentMenu;
                 const badge = badges[item.key] || 0;
@@ -381,11 +371,6 @@ export function DashboardLayout({ children }) {
             </div>
           </nav>
 
-          <div className="hidden p-4 border-t border-slate-200/70 md:block">
-            <div className="text-xs text-slate-400 text-left">
-              Salesmap 연동 시스템
-            </div>
-          </div>
         </div>
 
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
@@ -410,14 +395,15 @@ export function DashboardLayout({ children }) {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={handleSalesmapClick}
-                className={`hidden px-4 py-1.5 text-sm border rounded sm:block ${
-                  topSalesmapConnected
+                onClick={() => navigate('/settings')}
+                className={`hidden items-center gap-1.5 px-3 py-1.5 text-xs border rounded sm:inline-flex ${
+                  gmailCalendarConnected
                     ? 'border-green-300 bg-green-50 text-green-700'
                     : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                {topCompanyName}
+                <CalendarCheck className="h-3.5 w-3.5" />
+                {gmailCalendarConnected ? 'Google 연결됨' : 'Google 연결'}
               </button>
               <div className="flex items-center gap-2 pl-3 border-l border-gray-200">
                 <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center">

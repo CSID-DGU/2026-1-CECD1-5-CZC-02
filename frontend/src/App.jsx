@@ -1,9 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from './components/LoginPage';
+import { PasswordChangePage } from './components/PasswordChangePage';
+import { AdminPage } from './components/admin/AdminPage';
 import { DashboardLayout } from './components/DashboardLayout';
 import { SettingsPage } from './components/SettingsPage';
 import { MessageView } from './components/MessageView';
-import { JandiComingSoon } from './components/JandiComingSoon';
 import { GmailOAuthCallbackPage } from './components/GmailOAuthCallbackPage';
 import { ProcessingHistoryPage } from './components/ProcessingHistoryPage';
 import { CustomerTimelinePage } from './components/CustomerTimelinePage';
@@ -12,7 +13,7 @@ import { MeetingNotePage } from './components/minutes/MeetingNotePage';
 import { MeetingNoteInboxPage } from './components/minutes/MeetingNoteInboxPage';
 import { MeetingNoteReviewPage } from './components/minutes/MeetingNoteReviewPage';
 import { TasksPage } from './components/tasks/TasksPage';
-import { PeopleScreen } from './components/identity/PeopleScreen.jsx';
+import { PeoplePage } from './components/identity/PeoplePage';
 import { TalentPoolPage } from './components/talent/TalentPoolPage';
 import { TalentReviewPage } from './components/talent/TalentReviewPage';
 import { TalentMatchPage } from './components/talent/TalentMatchPage';
@@ -38,6 +39,18 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to={localStorage.getItem('accessToken') ? '/today' : '/login'} replace />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/password" element={
+            <ProtectedRoute>
+              <PasswordChangePage />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin" element={
+            <ProtectedRoute>
+              <DashboardLayout>
+                <AdminPage />
+              </DashboardLayout>
+            </ProtectedRoute>
+          } />
           <Route path="/today" element={
             <ProtectedRoute>
               <DashboardLayout>
@@ -69,13 +82,6 @@ export default function App() {
               </DashboardLayout>
             </ProtectedRoute>
           } />
-          <Route path="/messages/jandi" element={
-            <ProtectedRoute>
-              <DashboardLayout>
-                <JandiComingSoon />
-              </DashboardLayout>
-            </ProtectedRoute>
-          } />
           <Route path="/messages/:source" element={
             <ProtectedRoute>
               <DashboardLayout>
@@ -100,7 +106,7 @@ export default function App() {
           <Route path="/people" element={
             <ProtectedRoute>
               <DashboardLayout>
-                <PeopleScreen />
+                <PeoplePage />
               </DashboardLayout>
             </ProtectedRoute>
           } />

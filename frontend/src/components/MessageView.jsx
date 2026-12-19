@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createAnalysis, createGroupAnalysis, generateReplyDraft, sendReplyDraft, getAnalysesBySource, getAnalysisById, rejectAnalysis, updateAnalysis } from '../api/analyses';
 import { getApiErrorMessage } from '../api/errors';
@@ -24,8 +24,6 @@ function formatSourceType(type) {
   switch (type) {
     case 'EMAIL':
       return 'Gmail';
-    case 'JANDI_MESSAGE':
-      return 'JANDI';
     case 'MEETING_NOTE':
       return '회의록';
     case 'MANUAL_INPUT':
@@ -201,7 +199,7 @@ function formatRegisterButtonLabel(actionType) {
     case 'CREATE':
       return '일정 등록';
     default:
-      return 'Salesmap 등록';
+      return '승인';
   }
 }
 
@@ -227,7 +225,7 @@ function formatRegisterSuccessMessage(actionType) {
     case 'CREATE':
       return '일정 등록이 완료되었습니다.';
     default:
-      return 'Salesmap 반영이 완료되었습니다.';
+      return '승인했습니다.';
   }
 }
 
@@ -240,7 +238,7 @@ function formatSalesmapResultTitle(actionType) {
     case 'CREATE':
       return '일정 등록 결과';
     default:
-      return 'Salesmap 반영 결과';
+      return '승인 결과';
   }
 }
 
@@ -386,7 +384,7 @@ function formatAnalysisEngine(analysis) {
   switch (analysis?.llmProvider) {
     case 'openai': return `OpenAI${model}`;
     case 'ollama': return `로컬 AI${model}`;
-    case 'mock': return '가짜 응답(mock 모드)';
+    case 'server': return `사내 AI${model}`;
     case 'rule': return analysis?.llmFallbackReason ? '정해진 기준으로 분석 (AI 응답 없음)' : '정해진 기준으로 분석';
     default: return EMPTY_TEXT;
   }
@@ -1465,11 +1463,10 @@ function AnalysisCard({ analysis, records, actionMessage, isRegistering, onRegis
                   </span>
                 </div>
                 <div className="mt-2 grid gap-1 text-left text-xs text-gray-700">
-                  {/* 연습용 연동(mock)이 만든 번호는 내부 값이라 보여 주지 않는다. */}
-                  {record.externalRecordId && !String(record.externalRecordId).startsWith('mock-') && (
+                  {record.externalRecordId && (
                     <p>
-                      <span className="text-gray-500">Salesmap 기록 번호</span>
-                      <span className="ml-2 font-medium break-words">{record.externalRecordId}</span>
+                      <span className="text-gray-500">반영한 곳</span>
+                      <span className="ml-2 font-medium">Google 캘린더</span>
                     </p>
                   )}
                   <p>

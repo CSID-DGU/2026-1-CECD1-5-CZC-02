@@ -17,5 +17,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // 화면을 열 때 effect에서 데이터를 불러오는 곳이 많다. 한 번 더 그릴 뿐 잘못된 동작은 아니다
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])

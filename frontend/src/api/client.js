@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 export const api = axios.create({
-  baseURL: import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080',
+  // 빌드한 화면은 백엔드와 같은 주소에서 열리므로 주소가 필요 없다. npm run dev일 때만 백엔드 주소를 붙인다
+  baseURL: import.meta.env?.VITE_API_BASE_URL || (import.meta.env?.DEV ? 'http://localhost:8080' : ''),
   headers: {
     'Content-Type': 'application/json',
   },

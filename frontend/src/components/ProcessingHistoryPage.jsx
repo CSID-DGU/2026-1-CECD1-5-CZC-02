@@ -217,7 +217,7 @@ export function ProcessingHistoryPage() {
               <p className="mt-2 max-w-2xl text-sm text-slate-500">
                 {isPriorityFilter
                   ? '일정 변경·취소처럼 먼저 확인해야 하는 메일만 모아 보여줍니다.'
-                  : '수집된 메일이 AI 분석과 Salesmap 반영까지 어떤 상태인지 확인합니다.'}
+                  : '수집된 메일이 AI 분석과 일정 등록까지 어떤 상태인지 확인합니다.'}
               </p>
             </div>
             <button
