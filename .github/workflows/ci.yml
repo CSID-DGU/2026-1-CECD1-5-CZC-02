@@ -24,7 +24,7 @@ jobs:
           if [[ "$BRANCH" =~ ^s2/(a|b|c|d|common)-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
             echo "OK: $BRANCH"
           else
-            echo "::error::브랜치 이름 '$BRANCH'이(가) 2학기 규칙에 맞지 않습니다. 예) s2/a-identity-baseline, s2/common-ci-setup (docs/project/workflow.md 참고)"
+            echo "::error::브랜치 이름 '$BRANCH'이(가) 규칙에 맞지 않습니다. 예) s2/a-identity-baseline, s2/common-ci-setup (AGENTS.md의 '코드 스타일' 참고)"
             exit 1
           fi
 

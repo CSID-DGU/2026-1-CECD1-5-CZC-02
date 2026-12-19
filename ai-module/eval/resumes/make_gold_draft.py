@@ -4,8 +4,8 @@
 사람이 원본 이력서를 보며 초안을 고치고 "reviewed": true로 바꾼 것만 정답으로 쓴다.
 초안에 LLM 결과는 넣지 않는다 (LLM 방식 점수를 부풀리지 않도록). 줄글·다른 표의 빈 칸은 사람이 채운다.
 
-    python -m eval.resumes.make_gold_draft --docx-dir ../.private/resumes/work/docx \
-        --out-dir ../.private/resumes/eval --table 20 --other 5 --free 5
+    python -m eval.resumes.make_gold_draft --docx-dir <저장소 밖 폴더>/work/docx \
+        --out-dir <저장소 밖 폴더>/eval --table 20 --other 5 --free 5
 """
 import argparse
 import json

@@ -1,4 +1,4 @@
-"""모델 비교 틀 (L-0). 설정 조합만 바꿔 같은 평가셋을 돌리고 결과를 한 표로 모은다.
+"""모델 비교 틀. 설정 조합만 바꿔 같은 평가셋을 돌리고 결과를 한 표로 모은다.
 
 사용법 (ai-module 폴더에서):
     python -m eval.bench --list                         # 설정 목록과 기본 실행 대상 보기
@@ -85,7 +85,7 @@ class TaskSpec:
     headline: str
 
 
-# 개체명(L-3)·할 일 분류(C)는 각 평가 스크립트가 bench 형식을 맞추면 여기에 추가한다.
+# 다른 과제는 평가 스크립트가 bench 형식을 맞추면 여기에 추가한다.
 TASKS: Dict[str, TaskSpec] = {
     "mail": TaskSpec(
         label="메일 분석 (eval/dataset.jsonl, 가짜 메일 21통)",

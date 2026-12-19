@@ -1,15 +1,15 @@
 """실제 이력서 정답 초안을 사람이 검토하는 화면(HTML) 만들기와, 검토 결과 가져오기. 결과는 레포 밖 폴더에만 쓴다.
 
 1) 검토 화면 만들기 — 한 건씩 왼쪽에 원문(줄 번호), 오른쪽에 뽑은 값·근거·정답 입력 칸
-    python -m eval.resumes.review_sheet build --docx-dir ../.private/resumes/work/docx \
-        --eval-dir ../.private/resumes/eval
+    python -m eval.resumes.review_sheet build --docx-dir <저장소 밖 폴더>/work/docx \
+        --eval-dir <저장소 밖 폴더>/eval
    → <eval-dir>/review/review.html 을 브라우저로 연다. 입력은 브라우저에 저장되고(같은 PC·같은 브라우저),
      다 끝나면 "검토 결과 내보내기"로 gold_reviewed.json을 받는다.
 2) 검토 결과 가져오기 — 사람이 확인한 건만 gold/<번호>.json (reviewed: true)으로 쓴다
-    python -m eval.resumes.review_sheet import --file <받은 gold_reviewed.json> --eval-dir ../.private/resumes/eval
+    python -m eval.resumes.review_sheet import --file <받은 gold_reviewed.json> --eval-dir <저장소 밖 폴더>/eval
 3) 칸별 정확도
-    python -m eval.resumes.run --modes rule,hybrid --docx-dir ../.private/resumes/work/docx \
-        --gold-dir ../.private/resumes/eval/gold --ids-file ../.private/resumes/eval/ids.txt
+    python -m eval.resumes.run --modes rule,hybrid --docx-dir <저장소 밖 폴더>/work/docx \
+        --gold-dir <저장소 밖 폴더>/eval/gold --ids-file <저장소 밖 폴더>/eval/ids.txt
 
 이 스크립트는 이력서 내용을 화면(터미널)에 출력하지 않는다. 만든 HTML은 원문을 담고 있으니 레포 밖에만 둔다.
 """

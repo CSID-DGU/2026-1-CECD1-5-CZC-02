@@ -80,13 +80,7 @@ async def reply_draft(request: ReplyDraftRequest) -> ReplyDraftResponse:
     return generate_reply_draft(request)
 
 
-@router.post("/api/analyze", response_model=AnalyzeResponse, include_in_schema=False)
-async def analyze_legacy(request: AnalyzeRequest) -> AnalyzeResponse:
-    return await analyze(request)
-
-
 @router.get("/health", tags=["health"])
-@router.get("/api/health", tags=["health"], include_in_schema=False)
 async def health_check():
     return {"status": "healthy"}
 

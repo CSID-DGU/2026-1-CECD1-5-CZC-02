@@ -1,79 +1,34 @@
-# SALESMAP Backend
+# 백엔드
 
-Spring Boot · JPA · MySQL · JWT. 실행 방법과 기본 환경 변수는 [루트 README의 "실행"](../README.md#실행), API는 [docs/api-spec.md](../docs/api-spec.md), 테이블은 [docs/db-design.md](../docs/db-design.md)를 보세요.
+Spring Boot · JPA · MySQL · JWT. 빌드한 화면(`frontend/dist`)도 같은 주소에서 내보낸다. 설치·설정은 [매뉴얼](../docs/user-manual.md), API는 [docs/api-spec.md](../docs/api-spec.md), 테이블은 [docs/db-design.md](../docs/db-design.md).
 
-> 2026-10 정리. 1학기 `docs/backend-guide.md`·`e2e-test-flow.md`에서 지금도 유효한 설정만 옮겨 왔습니다.
+## 패키지 (`com.salesmap.backend`)
 
-## 처음 한 번: DB 만들기
+| 패키지 | 내용 |
+| --- | --- |
+| `auth` · `user` · `admin` | 로그인, 첫 관리자, 사용자 관리, 비밀번호 초기화, 로그인 시도 제한 |
+| `minutes` | 회의록 저장·확정·보관, AI 모듈 호출 |
+| `task` · `taskstatus` | 할 일, 보낸 메일로 완료 제안 |
+| `person` | 인물 대장, 후보 선택, 병합·되돌리기, 이력 |
+| `briefing` · `notification` | 오늘·미팅 준비, 하루 한 번 묶음 알림 |
+| `contactgap` | 연락이 뜸한 고객과 미접촉 알림 메일 |
+| `talent` | 이력서·후보 추천·제출 리스트 |
+| `gmail` · `integration` · `autopipeline` | Google 연결, 메일 수집, 자동 수집·분석 |
+| `source` · `ai` · `analysis` · `analysisjob` | 원본, 메일 분석과 답장 |
+| `schedule` · `calendar` · `salesmap` · `customer` | 일정, Google 캘린더, 승인 기록, 고객 타임라인 |
+| `revision` | 사람이 고친 기록 |
+| `demo` | 데모 모드 (`DEMO_MODE=true`일 때만) |
+| `global` | 공통 응답·예외·보안·설정·암호화, 화면 파일 제공 |
 
-```sql
-CREATE DATABASE IF NOT EXISTS salesmap
-  DEFAULT CHARACTER SET utf8mb4
-  DEFAULT COLLATE utf8mb4_unicode_ci;
-```
+## 지켜야 할 것
 
-테이블은 `ddl-auto=update`로 자동 생성됩니다. 팀원마다 DB 스키마를 따로 쓰려면 `SPRING_DATASOURCE_URL`의 DB 이름만 바꾸세요.
-
-## 추가 환경 변수
-
-루트 README 표 외에 자주 쓰는 것만. 전체는 `src/main/resources/application.properties`.
-
-| 변수 | 설명 | 기본값 |
-| --- | --- | --- |
-| `AI_MODULE_BASE_URL` | AI 모듈 주소 (`AI_MODULE_MODE=http`일 때) | `http://localhost:8000` |
-| `AI_MODULE_READ_TIMEOUT_MS` | AI 모듈 응답 대기. AI 모듈의 LLM 대기(300초)보다 길게 | `330000` (5분 30초) |
-| `GMAIL_REDIRECT_URI` | Google OAuth 콜백 | `http://localhost:5173/settings/gmail/callback` |
-| `GMAIL_OAUTH_SCOPE` | Google 권한 범위 | 아래 참고 |
-| `GOOGLE_CALENDAR_ENABLED` · `GOOGLE_CALENDAR_ID` | 캘린더 등록 사용 여부·대상 | `true` · `primary` |
-| `SALESMAP_API_MODE` | Salesmap API 직접 호출 (`mock`이면 호출 안 함) | `mock` |
-
-## Google 연결 (Gmail·캘린더)
-
-Google Cloud Console의 OAuth 클라이언트에 **승인된 리디렉션 URI**를 등록합니다.
-
-```text
-http://localhost:5173/settings/gmail/callback
-```
-
-기본 권한 범위:
-
-```text
-openid email profile
-https://www.googleapis.com/auth/gmail.readonly
-https://www.googleapis.com/auth/gmail.send
-https://www.googleapis.com/auth/calendar.events
-```
-
-클라이언트 ID·시크릿은 `GMAIL_CLIENT_ID`·`GMAIL_CLIENT_SECRET` 환경 변수로만 넣고 커밋하지 않습니다.
-
-## Salesmap 반영 방식
-
-지금은 Salesmap API를 직접 부르지 않고 **Google 캘린더 양방향 연동**으로 반영됩니다. 승인된 일정이 Google 캘린더에 등록되면 Salesmap이 가져갑니다.
-
-Salesmap 쪽 설정: 개인 설정 → 연동 → 캘린더 → Google 계정 연결 → 양방향 연동 → 가져오기 유형 "미팅" → 저장
-
-## 패키지 구조
-
-```text
-com.salesmap.backend
-  auth          JWT 회원가입·로그인
-  user          사용자
-  integration   외부 연동 계정 (Gmail 등)
-  gmail         Gmail OAuth·수집·답장 발송
-  source        수집 원본 (메일·직접 입력)
-  ai            FastAPI AI 모듈 클라이언트
-  analysis      AI 분석 결과, 수정 기록(analysis_revisions), 답장 초안
-  analysisjob   분석 일괄 실행·진행률, 활동 피드
-  autopipeline  자동 수집·분석 모드 (켜면 주기적으로 수집 → 분석)
-  schedule      내부 일정, 미팅 결과 기록
-  calendar      Google Calendar API
-  salesmap      Salesmap 반영 이력·승인 흐름
-  customer      고객 연락처·활동 타임라인
-  demo          개발자용 데모 모드
-  global        공통 응답·예외·보안·설정 (공용 — 수정은 팀 합의)
-```
-
-2학기 새 도메인도 `com.salesmap.backend.<도메인>`으로 추가합니다.
+- **본인 데이터만:** 소유자는 요청에서 받지 않고 로그인 정보에서만 얻는다. 다른 사람의 데이터는 없는 것과 같은 404로 답한다.
+- **AI를 기다리는 동안 DB 트랜잭션을 잡지 않는다.** 원본을 먼저 저장하고, AI 호출 뒤 결과를 저장한다 (D-020).
+- **덮어쓰기 방지:** 할 일 수정과 인물 선택은 `If-Match`(ETag)를 받고, 그사이 바뀌었으면 409로 거절한다.
+- **수정 기록:** AI 제안을 사람이 정한 것만 `revision`에 남긴다. 할 일은 `task_revision_outbox`에 함께 저장한 뒤 10초마다 옮긴다. 병합·보관·일정 삭제는 감사 기록으로 남긴다 (D-026).
+- **로그에 개인정보를 남기지 않는다:** 로그인 요청·응답 record의 `toString()`은 `REDACTED`이고, `logback-spring.xml`의 필터가 `/api/auth` 처리 중의 웹 진단 로그와 입력값이 담긴 DB 오류 줄을 막는다. 비밀번호·토큰·메일 본문·고객 이름을 로그에 넣는 코드를 추가하지 않는다.
+- **자동 발송은 `contactgap`의 사내 알림뿐이다** (D-036). 답장은 화면에서 사람이 눌러야 나간다.
+- **공휴일:** `BusinessDayCalculator`의 공휴일 표는 2027년까지다. 해마다 더해야 한다.
 
 ## 테스트
 
@@ -81,4 +36,4 @@ com.salesmap.backend
 ./gradlew test --tests "*Test"
 ```
 
-이름이 `...Test`로 끝나는 단위 테스트를 모두 돌립니다 (CI와 같음). `BackendApplicationTests`는 실제 MySQL이 필요해서 빠집니다. 새 단위 테스트도 이름을 `...Test`로 끝내고 MySQL 없이 돌게 만드세요.
+이름이 `...Test`로 끝나는 단위 테스트는 MySQL 없이 돈다. `...Tests`로 끝나는 것(`PersonMysqlIntegrationTests`)은 실제 MySQL이 필요해 빠진다.

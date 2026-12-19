@@ -1,4 +1,4 @@
-"""회의록 LLM 지시문·출력 스키마. 문항 나누는 규칙은 decisions.md D-018과 eval/minutes/README.md를 따른다.
+"""회의록 LLM 지시문·출력 스키마. 문항 나누는 규칙은 docs/project/decisions.md D-018과 eval/minutes/README.md를 따른다.
 
 출력 스키마는 OpenAI Structured Outputs(strict)에도 쓰이므로 모든 필드를 required로 두고, 없는 값은 빈 배열·null이다.
 """

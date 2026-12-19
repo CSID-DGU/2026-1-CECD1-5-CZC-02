@@ -1,25 +1,23 @@
 # contracts — 모듈 사이 데이터 형식
 
-A·B·C·D가 서로 주고받는 데이터의 **유일한 기준**입니다. 각자 코드는 이 형식대로 내보내고, 이 형식대로 받는다고 가정하고 만듭니다.
-
-## 흐름과 파일
+AI 모듈·백엔드·화면이 주고받는 데이터의 **기준**입니다. 저장하기 전과 받은 뒤에 이 형식으로 검사합니다.
 
 ```
-A 인물 식별 ──identity_resolution──▶ B 회의록 ──meeting_note──▶ C 할 일 ──task──▶ D 일정·브리핑
-     │ person (인물 대장)                                                          ▲
-     └──────────── A·B·C 확인 화면 ──revision (ML-4 수정 기록)──────────────────────┘
+상대 식별 ──identity_resolution──▶ 회의록 ──meeting_note──▶ 할 일 ──task──▶ 일정·브리핑
+     │ person (인물 대장)
+     └──────────── 확인 화면 ──revision (사람이 고친 기록)
 ```
 
-| 파일 | 만드는 사람 → 쓰는 사람 | 한 줄 설명 |
-| --- | --- | --- |
-| `person.schema.json` | A → A·B·C·D | 인물 대장 한 명 (ML-1 비교 쌍의 원본) |
-| `identity_resolution.schema.json` | A → B | 인물 언급 하나의 식별 결과. 확정 / 후보(최대 3) / 신규 |
-| `meeting_note.schema.json` | B → C | 표준 회의록. 모든 항목에 원문 근거, 모르는 칸은 비워 두고 표시 |
-| `task.schema.json` | C → D | 할 일 (무엇을·언제까지·누가 + 11부류 종류) |
-| `revision.schema.json` | A·B·C → D | 사람이 확인·수정한 기록. 재학습 정답 |
-| `briefing` (예정) | D → 화면 | D가 정의해서 추가 |
+| 파일 | 한 줄 설명 |
+| --- | --- |
+| `person.schema.json` | 인물 대장 한 명 |
+| `identity_resolution.schema.json` | 인물 언급 하나의 식별 결과. 확정 / 후보(최대 3) / 신규 |
+| `meeting_note.schema.json` | 표준 회의록. 모든 항목에 원문 근거, 모르는 칸은 비워 두고 표시 |
+| `task.schema.json` | 할 일 (무엇을·언제까지·누가 + 11가지 종류) |
+| `revision.schema.json` | 사람이 확인·수정한 기록 |
+| `resume_profile.schema.json` | 이력서 정리 결과 (인력) |
 
-`examples/`에는 형식마다 가짜 샘플이 있고, 샘플끼리 ID가 이어지는 하나의 시나리오입니다 (홍길동 부장 미팅 → 회의록 → 할 일 3건 → 수정 기록 2건). **앞사람 코드가 없을 때 이 샘플을 가짜 입력으로 쓰세요.**
+`examples/`에는 형식마다 가짜 샘플이 있습니다.
 
 ## 공통 규칙
 
@@ -34,7 +32,6 @@ A 인물 식별 ──identity_resolution──▶ B 회의록 ──meeting_not
 
 ## 바꾸고 싶을 때
 
-1. 혼자 바꾸지 않습니다. 팀 채팅에 "무엇을, 왜" 먼저 공유
-2. 스키마 + `examples/` 샘플을 같이 고치고, `docs/project/decisions.md`에 한 줄 기록
-3. PR 제목에 `[contract]`를 붙이고 **영향 받는 사람 모두 승인** 후 합치기
-4. 검사: `cd ai-module && python -m pytest tests/test_contracts.py`
+1. 스키마와 `examples/` 샘플을 같이 고치고 `docs/project/decisions.md`에 이유를 적습니다.
+2. 그 형식을 쓰는 백엔드·AI 모듈·화면을 같은 PR에서 고칩니다.
+3. 검사: `cd ai-module && python -m pytest tests/test_contracts.py`

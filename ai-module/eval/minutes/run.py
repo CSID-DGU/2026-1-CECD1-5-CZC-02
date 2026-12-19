@@ -1,4 +1,4 @@
-"""회의록 엔진을 평가셋 10건에 돌리고 채점한다. 로컬 Ollama가 필요하다 (CI에서는 돌리지 않음).
+"""회의록 엔진을 평가셋 20건에 돌리고 채점한다. 모델이 필요하다 (CI에서는 돌리지 않음). 모델은 .env 설정을 따른다.
 
 사용법 (ai-module 폴더에서):
     python -m eval.minutes.run                                   # 기본 회의록 모델 (D-029: OLLAMA_MODEL_MINUTES=gemma4:e4b)
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from app import config
+from app.llm import get_router
 from app.llm.ollama_provider import OllamaProvider
 from app.minutes import build_meeting_note
 from app.minutes.schemas import MinutesRequest
@@ -41,11 +42,13 @@ def case_request(case: Dict[str, Any]) -> MinutesRequest:
 def minutes_settings(engine: str):
     """결과 파일의 모델 칸은 회의록에 실제로 쓴 모델로 (D-029 과제별 모델)."""
     settings = runtime_settings(engine)
+    settings["model"] = get_router().providers[0].model_for("minutes")
     if settings.get("ollamaModel"):
         provider = OllamaProvider()
         settings["ollamaModel"] = provider.model_for("minutes")
         settings["ollamaThink"] = provider.think_for("minutes")
     return settings
+
 
 def evaluate(cases: List[Dict[str, Any]], engine: str, pred_dir: Path) -> Dict[str, Any]:
     pred_dir.mkdir(parents=True, exist_ok=True)
@@ -111,7 +114,7 @@ def evaluate(cases: List[Dict[str, Any]], engine: str, pred_dir: Path) -> Dict[s
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="회의록 엔진 평가 (로컬 LLM 필요)")
+    parser = argparse.ArgumentParser(description="회의록 엔진 평가 (모델 필요)")
     parser.add_argument("--engine", default="ollama", choices=["ollama"])
     parser.add_argument("--limit", type=int, default=None, help="앞에서부터 N건만 실행 (유료 API 시험용)")
     parser.add_argument("--split", default="eval", choices=["eval", "dev", "dev_memo"],
@@ -137,7 +140,7 @@ def main() -> None:
         cases = [case for case in cases if case["caseId"] in wanted]
     cases = cases[: args.limit]
 
-    print(f"회의록 평가 {len(cases)}건 · 모델 {minutes_settings(args.engine)['ollamaModel'] if config.LLM_PROVIDER != 'openai' else config.OPENAI_MODEL_ANALYSIS}")
+    print(f"회의록 평가 {len(cases)}건 · 모델 {minutes_settings(args.engine)['model']} ({config.LLM_PROVIDER})")
     payload = evaluate(cases, args.engine, output.with_suffix(""))
     payload["finishedAt"] = datetime.now().isoformat(timespec="seconds")
     report = payload.pop("_report")
