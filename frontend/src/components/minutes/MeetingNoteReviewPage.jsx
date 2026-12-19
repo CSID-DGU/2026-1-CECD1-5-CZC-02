@@ -664,11 +664,11 @@ export function MeetingNoteReviewPage() {
             ) : meetingNote.status === 'CONFIRMED' ? (
               <span>
                 <b className="text-emerald-700">확정된 회의록</b>
-                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 학습용으로 기록됨'}
+                {note.confirmedWithoutEdit ? ' · 회의록 내용을 고치지 않고 확정' : ' · 고친 내용은 수정 기록으로 남음'}
               </span>
             ) : (
               <span>
-                확정하면: 회의록이 확정되고 고친 내용은 <b>학습용으로 기록</b>돼요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
+                확정하면: 회의록이 확정되고 고친 내용은 <b>수정 기록</b>으로 남아요 · 확정한 할 일은 <b>오늘 화면과 미팅 준비</b>에 나와요
                 {isDirty && <span className="ml-2 text-amber-700">· 저장 안 한 수정 있음</span>}
                 {confirmBlockedReason && <span className="mt-1 block text-xs text-amber-700">{confirmBlockedReason}</span>}
               </span>
