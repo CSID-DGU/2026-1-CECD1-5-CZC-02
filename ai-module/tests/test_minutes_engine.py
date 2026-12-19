@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from app.llm import LLMResponse, LLMUnavailable
 from app.minutes import engine
 from app.minutes.engine import build_meeting_note, detect_mode
-from app.minutes.preprocess import clean_email_body, prepare_source
+from app.minutes.preprocess import clean_email_body, prepare_source, split_source
 from app.minutes.prompts import (
     FIELD_NAMES,
     FULL_SYSTEM_PROMPT,
@@ -416,3 +416,63 @@ def test_mail_prompt_example_quotes_its_own_text_and_not_eval_or_dev_mails():
     example_lines = [line.strip() for line in MAIL_EXAMPLE_TEXT.splitlines() if not line.startswith("------")]
     assert not [line for line in example_lines if line and line in other_texts]
     assert "마예제" not in other_texts and "노가상" not in other_texts
+
+
+# ---------- 긴 원문 ----------
+
+def test_long_source_is_split_and_merged_without_losing_the_end(monkeypatch):
+    lines = [f"{index}번째 안건으로 예시 화면 {index}번을 개선하기로 함" for index in range(400)]
+    calls = []
+
+    def answer(request):
+        body = request.user.split("메모:\n", 1)[1].split("\n")
+        return full_output(commitments=[item(body[-1], body[-1])])
+
+    fake_llm(monkeypatch, answer, calls)
+    result = build_meeting_note(request_for("\n".join(lines)))
+
+    sent = [line for call in calls for line in call.user.split("메모:\n", 1)[1].split("\n")]
+    assert len(calls) > 1 and sent == lines
+    assert result.note["fields"]["commitments"][-1]["evidence"] == lines[-1]
+    assert len(result.note["fields"]["commitments"]) == len(calls) and result.fallback_reason is None
+    VALIDATOR.validate(result.note)
+
+
+def test_failed_part_keeps_other_parts_and_says_so(monkeypatch):
+    count = []
+
+    def generate_once_failing(request):
+        count.append(request)
+        if len(count) == 2:
+            raise LLMUnavailable("ollama: 시간 초과")
+        line = request.user.split("\n")[-1]
+        return LLMResponse(data=full_output(discussion=[item(line, line)]), provider="ollama", model="fake-model")
+
+    monkeypatch.setattr(engine, "generate", generate_once_failing)
+    result = build_meeting_note(request_for("\n".join(f"{index}번 예시 안건을 이야기함" for index in range(500))))
+    assert result.note["generatedBy"] == "LLM" and len(result.note["fields"]["discussion"]) == len(count) - 1
+    assert "나눠" in result.fallback_reason and "시간 초과" in result.fallback_reason
+
+
+def test_parts_stop_before_the_backend_gives_up(monkeypatch):
+    now = [0.0]
+
+    def slow(request):
+        now[0] += engine.LOCAL_TIMEOUT_SECONDS * 0.4
+        return LLMResponse(data=full_output(), provider="ollama", model="fake-model")
+
+    monkeypatch.setattr(engine, "generate", slow)
+    answer = engine.ask_llm(["가", "나", "다", "라"], lambda part: part, clock=lambda: now[0])
+    assert now[0] <= engine.LOCAL_TIMEOUT_SECONDS
+    assert answer.reason.startswith("원문을 4부분으로 나눠 2부분만 정리함")
+
+
+def test_split_source_keeps_mail_header_and_breaks_long_lines():
+    header = "------ 메일 1/1 · 2026-10-14 15:00 · 홍길동 ------"
+    text = header + "\n" + "예시 문장입니다. " * 300
+    parts = split_source(text, 500)
+    assert all(part.startswith(header) and len(part) <= 501 + len(header) for part in parts)
+    squash = lambda value: "".join(value.split())
+    assert squash("".join(part.replace(header, "") for part in parts)) == squash("예시 문장입니다. " * 300)
+    assert split_source("짧은 메모\n\n두 줄", 500) == ["짧은 메모\n\n두 줄"]
+    assert split_source("가" * 1200, 500) == ["가" * 500, "가" * 500, "가" * 200]

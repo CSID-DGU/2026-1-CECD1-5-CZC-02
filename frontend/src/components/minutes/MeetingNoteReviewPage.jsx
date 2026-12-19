@@ -469,7 +469,9 @@ export function MeetingNoteReviewPage() {
 
         {note.llmFallbackReason && (
           <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-left text-xs text-amber-800">
-            AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.
+            {note.meetingNote?.generatedBy === 'LLM'
+              ? '원문이 길어 AI가 일부를 정리하지 못했을 수 있어요. 원문과 비교해 빠진 내용을 채워 주세요.'
+              : 'AI가 정리하지 못해 빈 회의록을 만들었어요. 메모는 저장돼 있으니 직접 채우거나, AI 서버를 확인한 뒤 새로 만들어 주세요.'}
           </p>
         )}
 

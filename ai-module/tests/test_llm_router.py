@@ -162,3 +162,16 @@ def test_reply_draft_uses_template_when_llm_unavailable(monkeypatch):
 
     assert draft.generatedBy == "hybrid-template"
     assert "가상물류 담당자님" in draft.body
+
+
+def test_truncated_json_keeps_finished_items():
+    from app.llm.base import parse_json_object
+
+    cut = '{"discussion":[{"text":"가{","evidence":"\\"나\\""},{"text":"다","evidence":"라"}],"commitments":[{"text":"마","evi'
+    with pytest.raises(LLMError):
+        parse_json_object(cut)
+    assert parse_json_object(cut, truncated=True) == {
+        "discussion": [{"text": "가{", "evidence": '"나"'}, {"text": "다", "evidence": "라"}]}
+    assert parse_json_object('{"a": [{"b": 1}]}', truncated=True) == {"a": [{"b": 1}]}
+    with pytest.raises(LLMError):
+        parse_json_object('{"a": [{"b": ', truncated=True)

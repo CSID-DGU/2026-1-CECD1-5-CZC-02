@@ -114,12 +114,15 @@ class OllamaProvider:
         if not isinstance(text, str) or not text.strip():
             raise LLMError("Ollama response field is empty.")
 
+        partial = request.keep_partial and envelope.get("done_reason") == "length"
         return LLMResponse(
-            data=parse_json_object(text) if request.json_schema is not None else text.strip(),
+            data=parse_json_object(text, partial)
+            if request.json_schema is not None else text.strip(),
             provider=self.name,
             model=model,
             input_tokens=int(envelope.get("prompt_eval_count") or 0),
             output_tokens=int(envelope.get("eval_count") or 0),
             latency_ms=int((time.perf_counter() - started) * 1000),
             estimated_cost_usd=0.0,
+            partial=partial,
         )

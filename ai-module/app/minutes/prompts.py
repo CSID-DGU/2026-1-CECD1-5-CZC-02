@@ -169,9 +169,9 @@ MAIL_FULL_SYSTEM_PROMPT = f"""너는 한국어 B2B 영업 메일(한 통 또는 
 {json.dumps(MAIL_EXAMPLE_OUTPUT, ensure_ascii=False)}"""
 
 
-def build_user_prompt(text: str, occurred_at, location, names, max_chars: int = 6000, is_email: bool = False) -> str:
+def build_user_prompt(text: str, occurred_at, location, names, is_email: bool = False) -> str:
     if is_email:
         meta = f"일시(마지막 메일): {occurred_at or '모름'} / 상대(고객 측): {', '.join(names) or '모름'}"
-        return f"{meta}\n\n메일:\n{text[:max_chars]}"
+        return f"{meta}\n\n메일:\n{text}"
     meta = f"일시: {occurred_at or '모름'} / 장소: {location or '모름'} / 만난 사람: {', '.join(names) or '모름'}"
-    return f"{meta}\n\n메모:\n{text[:max_chars]}"
+    return f"{meta}\n\n메모:\n{text}"

@@ -22,6 +22,38 @@ SIGNATURE_DELIMITER = re.compile(r"^--\s*$")
 THREAD_SEPARATOR = re.compile(r"^-{4,} 메일 \d+/\d+ .*-{4,}$")
 
 
+def split_source(text: str, max_chars: int) -> List[str]:
+    """긴 원문을 줄 단위로 나눈다. 메일은 나뉜 부분마다 누가 쓴 메일인지 알 수 있게 구분 줄을 다시 붙인다."""
+    parts: List[str] = []
+    current, size, header = [], 0, None
+    for line in text.split("\n"):
+        if THREAD_SEPARATOR.match(line.strip()):
+            header = line.strip()
+        # 줄바꿈 없이 길게 붙여 넣은 글은 문장 끝에서 나눈다
+        for piece in [line] if len(line) <= max_chars else _split_sentences(line, max_chars):
+            # 구분 줄만 있는 부분은 만들지 않는다
+            if size + len(piece) + 1 > max_chars and any(kept.strip() not in ("", header) for kept in current):
+                parts.append("\n".join(current))
+                current = [header] if header and piece.strip() != header else []
+                size = sum(len(kept) + 1 for kept in current)
+            current.append(piece)
+            size += len(piece) + 1
+    if "".join(current).strip():
+        parts.append("\n".join(current))
+    return parts
+
+
+def _split_sentences(line: str, max_chars: int) -> List[str]:
+    pieces, rest = [], line
+    while len(rest) > max_chars:
+        ends = [match.end() for match in re.finditer(r"[.!?。]\s+|\s+", rest[:max_chars])]
+        sentence_ends = [match.end() for match in re.finditer(r"[.!?。]\s+", rest[:max_chars])]
+        at = (sentence_ends or ends or [max_chars])[-1]
+        pieces.append(rest[:at])
+        rest = rest[at:]
+    return [*pieces, rest] if rest else pieces
+
+
 def normalize_newlines(text: str) -> str:
     return (text or "").replace("\r\n", "\n").replace("\r", "\n")
 

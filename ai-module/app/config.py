@@ -55,6 +55,8 @@ MODEL_SERVER_MODEL = os.getenv("MODEL_SERVER_MODEL", "").strip()
 # 회의록·이력서·할 일 종류만 다른 모델로 부를 때. 비우면 MODEL_SERVER_MODEL
 MODEL_SERVER_MODEL_MINUTES = os.getenv("MODEL_SERVER_MODEL_MINUTES", "").strip()
 MODEL_SERVER_TIMEOUT_SECONDS = float(os.getenv("MODEL_SERVER_TIMEOUT_SECONDS", "300"))
+# 긴 원문을 나눠 부를 때 모두 합쳐 쓰는 시간. 백엔드 대기(AI_MODULE_READ_TIMEOUT_MS)보다 짧아야 한다
+LOCAL_TIMEOUT_SECONDS = MODEL_SERVER_TIMEOUT_SECONDS if LLM_PROVIDER == "server" else OLLAMA_TIMEOUT_SECONDS
 # JSON만 답하게 하는 요청(response_format)을 받지 못하는 서버면 false
 MODEL_SERVER_JSON_MODE = os.getenv("MODEL_SERVER_JSON_MODE", "true").strip().lower() != "false"
 # 요청에 그대로 덧붙일 JSON. 예: Qwen3 생각 모드 끄기 {"chat_template_kwargs": {"enable_thinking": false}}

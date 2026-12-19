@@ -64,19 +64,24 @@ class ServerProvider:
             raise LLMError(f"Model server request failed: {exception}") from exception
 
         try:
-            text = envelope["choices"][0]["message"]["content"]
+            choice = envelope["choices"][0]
+            text, cut_off = choice["message"]["content"], choice.get("finish_reason") == "length"
         except (KeyError, IndexError, TypeError) as exception:
             raise LLMError("Model server response has no message content.") from exception
         text = THINKING.sub("", text).strip() if isinstance(text, str) else ""
         if not text:
-            raise LLMError("Model server response content is empty.")
+            # 생각 모드가 켜진 모델은 답 길이를 생각에 다 써서 내용이 비기도 한다
+            raise LLMError("모델이 답을 내기 전에 길이 한도에 걸림. MODEL_SERVER_EXTRA_BODY로 생각 모드를 끄세요."
+                           if cut_off else "Model server response content is empty.")
 
         usage = envelope.get("usage") or {}
+        partial = request.keep_partial and cut_off
         return LLMResponse(
-            data=parse_json_object(text) if request.json_schema is not None else text,
+            data=parse_json_object(text, partial) if request.json_schema is not None else text,
             provider=self.name,
             model=model,
             input_tokens=int(usage.get("prompt_tokens") or 0),
             output_tokens=int(usage.get("completion_tokens") or 0),
             latency_ms=int((time.perf_counter() - started) * 1000),
+            partial=partial,
         )

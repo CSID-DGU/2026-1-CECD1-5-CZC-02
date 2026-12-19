@@ -303,7 +303,7 @@ export function TodayPage() {
               const items = dayItems(date, data.schedules, data.confirmed);
               return (
                 <div key={date} className={`min-h-20 rounded-xl border p-2 ${date === today ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200'}`}>
-                  <p className={`text-xs font-semibold ${date === today ? 'text-blue-700' : 'text-slate-500'}`}>{shortDate(date)}{date === today && ' 오늘'}</p>
+                  <p className={`break-keep text-xs font-semibold ${date === today ? 'text-blue-700' : 'text-slate-500'}`}>{shortDate(date)}{date === today && ' 오늘'}</p>
                   {items.slice(0, 3).map((item) => (
                     <p key={item.key} title={item.text}
                       className={`mt-1 truncate rounded px-1.5 py-0.5 text-[11px] ${item.kind === 'due' ? TONES.amber : item.kind === 'meeting' ? TONES.violet : TONES.blue}`}>{item.text}</p>

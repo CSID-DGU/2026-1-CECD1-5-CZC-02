@@ -355,7 +355,8 @@ export function SettingsPage() {
         </div>
 
         {(statusMessage || errorMessage) && (
-          <div className={`rounded-xl border px-4 py-3 text-sm ${
+          // 아래쪽에서 누른 버튼의 결과도 보이게 스크롤해도 위에 붙어 있는다
+          <div role="status" className={`sticky top-0 z-10 rounded-xl border px-4 py-3 text-left text-sm shadow-sm ${
             errorMessage
               ? 'border-red-200 bg-red-50 text-red-700'
               : 'border-blue-200 bg-blue-50 text-blue-700'
@@ -413,15 +414,17 @@ export function SettingsPage() {
         <MorningBriefingSettings />
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="relative mb-5 flex items-center justify-center">
-            <div className="mx-auto text-center">
-              <h3 className="text-base font-semibold text-gray-900">계정 연결</h3>
-              <p className="mt-1 text-sm text-gray-500">메일 수집과 일정 등록에 필요한 외부 계정 상태입니다.</p>
+          <div className="mb-4 flex items-start gap-3 text-left">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50">
+              <Link2 className="h-5 w-5 text-blue-600" />
+            </span>
+            <div>
+              <h3 className="text-base font-bold text-slate-900" style={{ fontFamily: 'var(--display)' }}>계정 연결</h3>
+              <p className="mt-1 text-sm text-slate-500">메일 수집과 일정 등록에 필요한 외부 계정 상태입니다.</p>
             </div>
-            <Link2 className="absolute right-0 top-1 h-5 w-5 text-gray-400" />
           </div>
 
-          <div className="mx-auto max-w-xl">
+          <div className="max-w-xl text-left">
             <div className={`rounded-lg border p-4 ${gmailConnected ? 'border-green-200 bg-green-50/40' : 'border-gray-200 bg-white'}`}>
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">

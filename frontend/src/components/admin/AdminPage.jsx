@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { changeUserAccess, createUser, listUsers, resetUserPassword } from '../../api/admin';
 import { getMe } from '../../api/auth';
 import { getApiErrorMessage } from '../../api/errors';
@@ -41,14 +42,20 @@ function UserPanel() {
   const [issued, setIssued] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
     let ignore = false;
     Promise.all([listUsers(), getMe()])
       .then(([rows, current]) => { if (!ignore) { setUsers(rows); setMe(current); } })
-      .catch((failure) => { if (!ignore) setError(getApiErrorMessage(failure)); });
+      .catch((failure) => {
+        if (ignore) return;
+        // 관리자가 아닌 사람이 주소를 직접 열었을 때
+        if (failure.response?.status === 403) navigate('/today', { replace: true });
+        else setError(getApiErrorMessage(failure));
+      });
     return () => { ignore = true; };
-  }, []);
+  }, [navigate]);
 
   const run = async (action) => {
     setBusy(true);
