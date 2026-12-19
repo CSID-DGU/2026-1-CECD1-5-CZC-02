@@ -8,6 +8,8 @@ try:
 except Exception:
     pass
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
@@ -21,8 +23,15 @@ from app.tasks.api import router as tasks_router
 from app.resumes.api import router as resumes_router
 from app.schemas.models import AiErrorResponse
 
-# FastAPI 앱 생성
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    print(f"AI Module: http://{SERVER_HOST}:{SERVER_PORT} / engine={AI_ENGINE} / provider={LLM_PROVIDER} / {used_models()}", flush=True)
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="SalesBreeze AI Module",
     description="메일 분석·회의록·할 일·인물·이력서 AI 모듈",
     version="1.0.0"
@@ -78,11 +87,6 @@ async def model_settings():
 def used_models() -> dict:
     provider = get_router().providers[0]
     return {task: provider.model_for(task) for task in ("analysis", "reply", "minutes", "resume", "task_type")}
-
-
-@app.on_event("startup")
-async def startup_event():
-    print(f"AI Module: http://{SERVER_HOST}:{SERVER_PORT} / engine={AI_ENGINE} / provider={LLM_PROVIDER} / {used_models()}", flush=True)
 
 
 if __name__ == "__main__":

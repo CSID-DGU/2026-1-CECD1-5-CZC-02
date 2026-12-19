@@ -151,6 +151,7 @@ function Start-App($name, $file, $arguments, $folder, $url, $seconds, $mainLog) 
     Write-Step "$name 켜는 중"
     $out = Join-Path $logDir "$name.log"
     $err = Join-Path $logDir "$name.error.log"
+    $before = if ($mainLog -and (Test-Path $mainLog)) { @(Get-Content $mainLog).Count } else { 0 }
     $process = Start-Process -FilePath $file -ArgumentList $arguments -WorkingDirectory $folder -WindowStyle Hidden `
         -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
     Set-Content -Path (Join-Path $runDir "$name.pid") -Value $process.Id -Encoding ascii
@@ -158,9 +159,17 @@ function Start-App($name, $file, $arguments, $folder, $url, $seconds, $mainLog) 
     while ((Get-Date) -lt $limit -and -not $process.HasExited) {
         try { Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host '켜졌습니다.'; return } catch { Start-Sleep -Seconds 2 }
     }
-    foreach ($log in $mainLog, $out, $err) {
-        if ($log -and (Test-Path $log)) { Get-Content $log -Tail 15 -Encoding UTF8 | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray } }
+    $lines = foreach ($log in $mainLog, $out, $err) {
+        if ($log -and (Test-Path $log)) { Get-Content $log -Encoding UTF8 | Select-Object -Skip $(if ($log -eq $mainLog) { $before } else { 0 }) }
     }
+    $text = $lines -join "`n"
+    $reason = switch -Regex ($text) {
+        'Access denied for user' { 'MySQL 계정이나 비밀번호가 맞지 않습니다. .env의 SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD를 확인하세요.'; break }
+        'Communications link failure|Connection refused: connect' { 'MySQL에 연결할 수 없습니다. MySQL이 켜져 있는지, .env의 SPRING_DATASOURCE_URL 주소가 맞는지 확인하세요.'; break }
+        '((?:JWT_SECRET|TOKEN_ENCRYPTION_KEY) 값이 [^\r\n]+)' { $Matches[1]; break }
+    }
+    if ($reason) { Write-Host "`n원인: $reason" -ForegroundColor Yellow }
+    else { $lines | Where-Object { $_ -and $_ -notmatch '^\s+at |common frames omitted' } | Select-Object -Last 12 | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray } }
     & (Join-Path $root 'stop.ps1') | Out-Null
     Stop-WithMessage "$name 을(를) 켜지 못했습니다. 위 내용과 logs 폴더를 확인하세요. (사용자 매뉴얼의 '문제가 생겼을 때' 참고)"
 }
@@ -169,11 +178,13 @@ $env:PYTHONUTF8 = '1'
 $env:PYTHONUNBUFFERED = '1'
 Start-App 'ai-module' $venvPython '-m app.main' (Join-Path $root 'ai-module') "http://127.0.0.1:$aiPort/health" 90 $null
 
-# 서버 기록은 파일 하나가 커지지 않게 프로그램이 날짜·크기로 나눈다
+# 서버 기록은 프로그램이 날짜·크기로 나눠 30일 보관한다 (logback-spring.xml)
 $backendLog = Join-Path $logDir 'backend.log'
 $env:LOGGING_FILE_NAME = $backendLog
+$env:LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY = '30'
+$env:SPRING_PROFILES_ACTIVE = 'file-log'
 $env:LOGGING_THRESHOLD_CONSOLE = 'ERROR'
-Start-App 'backend-start' $java "-jar `"$jar`"" (Join-Path $root 'backend') "http://127.0.0.1:$port/api/auth/options" 240 $backendLog
+Start-App 'backend-start' $java "-Dfile.encoding=UTF-8 -jar `"$jar`"" (Join-Path $root 'backend') "http://127.0.0.1:$port/api/auth/options" 240 $backendLog
 
 Write-Host "`nSalesBreeze가 켜졌습니다." -ForegroundColor Green
 Write-Host "  이 PC      : http://localhost:$port"
