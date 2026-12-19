@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PersonHistoryControllerTest {
     final PersonHistoryService history=mock(PersonHistoryService.class);
-    CustomUserPrincipal principal=new CustomUserPrincipal(7L,70L,null,null,"USER",UserStatus.ACTIVE);
+    CustomUserPrincipal principal=new CustomUserPrincipal(7L,70L,null,null,"USER",UserStatus.ACTIVE,false);
     MockMvc mvc;
     @BeforeEach void setup() {
         mvc=MockMvcBuilders.standaloneSetup(new PersonHistoryController(history))

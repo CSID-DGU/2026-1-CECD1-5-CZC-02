@@ -49,12 +49,12 @@ public final class DemoScenario {
     private record Contact(String name, String email) {
     }
 
-    private static final Contact DAESUNG = new Contact("김예시", "yesi.kim@gasang-logis.example");
-    private static final Contact HANBIT = new Contact("정가상", "gasang.jung@yesisoft.example");
-    private static final Contact GREEN = new Contact("박가상", "gasang.park@sample-energy.example");
-    private static final Contact KPRECISION = new Contact("이샘플", "sample.lee@gasang-precision.example");
-    private static final Contact SEJIN = new Contact("윤예시", "yesi.yoon@yesibio.example");
-    private static final Contact TAESUNG = new Contact("서샘플", "sample.seo@sample-enc.example");
+    private static final Contact LOGISTICS = new Contact("김예시", "yesi.kim@gasang-logis.example");
+    private static final Contact SOFTWARE = new Contact("정가상", "gasang.jung@yesisoft.example");
+    private static final Contact ENERGY = new Contact("박가상", "gasang.park@sample-energy.example");
+    private static final Contact PRECISION = new Contact("이샘플", "sample.lee@gasang-precision.example");
+    private static final Contact BIO = new Contact("윤예시", "yesi.yoon@yesibio.example");
+    private static final Contact CONSTRUCTION = new Contact("서샘플", "sample.seo@sample-enc.example");
 
     public static List<DemoMail> mails(LocalDate anchor, String sellerName, String sellerEmail, LocalDateTime now) {
         Contact seller = new Contact(sellerName, sellerEmail);
@@ -62,7 +62,7 @@ public final class DemoScenario {
         List<DemoMail> mails = new ArrayList<>();
 
         // ── 1단계 ──────────────────────────────────────────────
-        received(mails, 1, "daesung-1", DAESUNG, seller, at(anchor, -10, 9, 12),
+        received(mails, 1, "logistics-1", LOGISTICS, seller, at(anchor, -10, 9, 12),
                 "스마트 배차 관제 시스템 도입 검토 관련 자료 요청드립니다",
                 """
                 안녕하세요. 가상물류 물류기획팀 김예시 부장입니다.
@@ -71,7 +71,7 @@ public final class DemoScenario {
                 실시간 차량 위치 관제, 배차 자동 최적화, 기존 WMS 연동 가능 여부에 대한 소개 자료와,
                 저희와 비슷한 규모의 도입 사례가 있으면 함께 부탁드립니다.
                 자료 검토 후 내부 논의를 거쳐 미팅 여부를 결정하겠습니다.""");
-        sent(mails, 1, "daesung-1", seller, DAESUNG, at(anchor, -10, 16, 40),
+        sent(mails, 1, "logistics-1", seller, LOGISTICS, at(anchor, -10, 16, 40),
                 "Re: 스마트 배차 관제 시스템 도입 검토 관련 자료 요청드립니다",
                 """
                 김예시 부장님, 안녕하세요. %s입니다.
@@ -79,7 +79,7 @@ public final class DemoScenario {
                 WMS 연동은 표준 REST API와 파일 연동 방식을 모두 지원합니다.
                 검토하시다 궁금한 점이 있으면 편하게 연락 주세요.""".formatted(sellerName));
 
-        received(mails, 1, "hanbit-1", HANBIT, seller, at(anchor, -9, 11, 30),
+        received(mails, 1, "software-1", SOFTWARE, seller, at(anchor, -9, 11, 30),
                 "재고관리 자동화 솔루션 견적 문의드립니다",
                 """
                 안녕하세요. 예시소프트 IT구매팀 정가상 팀장입니다.
@@ -87,7 +87,7 @@ public final class DemoScenario {
                 현재는 지점별로 엑셀로 관리하다 보니 재고 불일치와 발주 지연이 자주 발생하고 있습니다.
                 재고관리 자동화 솔루션의 지점 통합 관리 기능, 실시간 재고 동기화, 발주 자동화 범위와
                 지점 규모 기준 대략적인 견적을 부탁드립니다.""");
-        sent(mails, 1, "hanbit-1", seller, HANBIT, at(anchor, -8, 10, 5),
+        sent(mails, 1, "software-1", seller, SOFTWARE, at(anchor, -8, 10, 5),
                 "Re: 재고관리 자동화 솔루션 견적 문의드립니다",
                 """
                 정가상 팀장님, 안녕하세요. %s입니다.
@@ -101,7 +101,7 @@ public final class DemoScenario {
                 이번 주 주요 소식: 국내 SaaS 시장이 전년 대비 24% 성장했습니다.
                 인기 아티클 TOP 5와 함께 확인하세요. 수신 거부는 하단 링크에서 가능합니다.""");
 
-        received(mails, 1, "green-1", GREEN, seller, at(anchor, -8, 9, 40),
+        received(mails, 1, "energy-1", ENERGY, seller, at(anchor, -8, 9, 40),
                 "ESG 탄소배출 관리 플랫폼 도입 문의드립니다",
                 """
                 안녕하세요. 샘플에너지 신사업팀 박가상 매니저입니다.
@@ -109,7 +109,7 @@ public final class DemoScenario {
                 ESG 탄소배출 관리 플랫폼 도입을 검토하고 있습니다.
                 사업장별 배출량 자동 집계와 공시 리포트 자동 생성이 핵심 요구사항입니다.
                 관련 기능 소개 자료와 공공기관/제조사 도입 사례를 부탁드립니다.""");
-        sent(mails, 1, "green-1", seller, GREEN, at(anchor, -8, 17, 5),
+        sent(mails, 1, "energy-1", seller, ENERGY, at(anchor, -8, 17, 5),
                 "Re: ESG 탄소배출 관리 플랫폼 도입 문의드립니다",
                 """
                 박가상 매니저님, 안녕하세요. %s입니다.
@@ -117,7 +117,7 @@ public final class DemoScenario {
                 사업장별 배출량 집계와 공시 리포트 생성 기능을 중심으로 정리했습니다.
                 살펴보시고 편하실 때 의견 주세요.""".formatted(sellerName));
 
-        received(mails, 1, "kprecision-1", KPRECISION, seller, at(anchor, -7, 13, 15),
+        received(mails, 1, "precision-1", PRECISION, seller, at(anchor, -7, 13, 15),
                 "스마트팩토리 MES 도입 관련 문의",
                 """
                 안녕하세요. 가상정밀 생산기술팀 이샘플 책임입니다.
@@ -125,7 +125,7 @@ public final class DemoScenario {
                 설비 데이터 실시간 수집, 생산 실적 자동 집계, 불량 원인 추적 기능이 있는지 궁금하고,
                 기존 ERP와의 연동이 가능한지도 확인하고 싶습니다.
                 아직 내부적으로 예산이나 일정이 확정된 단계는 아니라, 우선 자료부터 검토하려 합니다.""");
-        sent(mails, 1, "kprecision-1", seller, KPRECISION, at(anchor, -6, 9, 30),
+        sent(mails, 1, "precision-1", seller, PRECISION, at(anchor, -6, 9, 30),
                 "Re: 스마트팩토리 MES 도입 관련 문의",
                 """
                 이샘플 책임님, 안녕하세요. %s입니다.
@@ -133,7 +133,7 @@ public final class DemoScenario {
                 설비 데이터 수집과 불량 원인 추적 기능은 모두 기본 제공됩니다.
                 검토 후 궁금한 점을 알려주시면 자세히 안내드리겠습니다.""".formatted(sellerName));
 
-        received(mails, 1, "daesung-2", DAESUNG, seller, at(anchor, -6, 10, 5),
+        received(mails, 1, "logistics-2", LOGISTICS, seller, at(anchor, -6, 10, 5),
                 "스마트 배차 관제 시스템 도입 상담 미팅 요청드립니다",
                 """
                 안녕하세요, 가상물류 김예시입니다.
@@ -150,7 +150,7 @@ public final class DemoScenario {
                 운송장번호 1234-5678 상품이 오늘 오후 2시 문 앞에 안전하게 배송 완료되었습니다.
                 이용해 주셔서 감사합니다.""");
 
-        received(mails, 1, "sejin-1", SEJIN, seller, at(anchor, -5, 10, 20),
+        received(mails, 1, "bio-1", BIO, seller, at(anchor, -5, 10, 20),
                 "QMS 품질관리 시스템 온라인 데모 요청드립니다",
                 """
                 안녕하세요. 예시바이오 품질보증팀 윤예시 과장입니다.
@@ -160,7 +160,7 @@ public final class DemoScenario {
                 전자서명 지원 여부와 기존 LIMS 연동 범위를 중점적으로 보고 싶습니다."""
                         .formatted(day(dates.monday, anchor)));
 
-        received(mails, 1, "daesung-3", DAESUNG, seller, at(anchor, -5, 14, 20),
+        received(mails, 1, "logistics-3", LOGISTICS, seller, at(anchor, -5, 14, 20),
                 "미팅 전 확인 부탁드릴 사항 정리해 드립니다",
                 """
                 안녕하세요, 김예시입니다.
@@ -177,7 +177,7 @@ public final class DemoScenario {
                 카페 아메리카노 4,500원 결제가 완료되었습니다.
                 잔액 및 상세 내역은 앱에서 확인하실 수 있습니다.""");
 
-        received(mails, 1, "hanbit-2", HANBIT, seller, at(anchor, -4, 15, 10),
+        received(mails, 1, "software-2", SOFTWARE, seller, at(anchor, -4, 15, 10),
                 "재고관리 솔루션 데모 미팅 요청 (예산 협의 포함)",
                 """
                 안녕하세요, 정가상입니다.
@@ -193,7 +193,7 @@ public final class DemoScenario {
                 """
                 지난 주보다 조회수가 늘었습니다. 누가 프로필을 확인했는지 지금 살펴보세요.""");
 
-        received(mails, 1, "kprecision-2", KPRECISION, seller, at(anchor, -3, 16, 45),
+        received(mails, 1, "precision-2", PRECISION, seller, at(anchor, -3, 16, 45),
                 "MES 관련 추가로 궁금한 점 문의드립니다",
                 """
                 안녕하세요, 이샘플입니다.
@@ -203,7 +203,7 @@ public final class DemoScenario {
                 (3) 파일럿(1개 라인)부터 단계적으로 도입한 사례가 있는지
                 검토 후에 미팅 일정은 다시 잡아 연락드리겠습니다.""");
 
-        received(mails, 1, "green-2", GREEN, seller, at(anchor, -2, 11, 0),
+        received(mails, 1, "energy-2", ENERGY, seller, at(anchor, -2, 11, 0),
                 "ESG 플랫폼 도입 상담 미팅 요청드립니다",
                 """
                 안녕하세요, 박가상입니다.
@@ -221,7 +221,7 @@ public final class DemoScenario {
                 사전등록하면 발표자료를 드립니다. 수신 거부는 하단 링크에서 가능합니다.""");
 
         // ── 2단계 ──────────────────────────────────────────────
-        received(mails, 2, "hanbit-3", HANBIT, seller, now.minusMinutes(170),
+        received(mails, 2, "software-3", SOFTWARE, seller, now.minusMinutes(170),
                 "데모 미팅 취소 요청드립니다",
                 """
                 안녕하세요, 정가상입니다.
@@ -231,7 +231,7 @@ public final class DemoScenario {
                 그동안 신경 써주셔서 감사합니다."""
                         .formatted(day(dates.thursday, now.toLocalDate())));
 
-        received(mails, 2, "daesung-4", DAESUNG, seller, now.minusMinutes(140),
+        received(mails, 2, "logistics-4", LOGISTICS, seller, now.minusMinutes(140),
                 "미팅 시간 조정 가능할까요",
                 """
                 안녕하세요, 김예시입니다.
@@ -240,7 +240,7 @@ public final class DemoScenario {
                 참석자는 동일합니다. 번거롭게 해드려 죄송합니다."""
                         .formatted(day(dates.tuesday, now.toLocalDate())));
 
-        received(mails, 2, "sejin-2", SEJIN, seller, now.minusMinutes(100),
+        received(mails, 2, "bio-2", BIO, seller, now.minusMinutes(100),
                 "데모 미팅 일정 변경 요청드립니다",
                 """
                 안녕하세요, 윤예시입니다.
@@ -255,7 +255,7 @@ public final class DemoScenario {
                 구독하신 채널에 '주니어 개발자가 알아야 할 Git 10가지'가 올라왔습니다. 지금 시청하기.
                 알림 설정은 언제든 변경할 수 있습니다.""");
 
-        received(mails, 2, "daesung-5", DAESUNG, seller, now.minusMinutes(45),
+        received(mails, 2, "logistics-5", LOGISTICS, seller, now.minusMinutes(45),
                 "변경된 일정으로 확정합니다",
                 """
                 안녕하세요, 김예시입니다.
@@ -264,7 +264,7 @@ public final class DemoScenario {
                 당일 뵙겠습니다. 감사합니다."""
                         .formatted(day(dates.tuesday, now.toLocalDate())));
 
-        received(mails, 2, "taesung-1", TAESUNG, seller, now.minusMinutes(15),
+        received(mails, 2, "construction-1", CONSTRUCTION, seller, now.minusMinutes(15),
                 "건설현장 안전관리 플랫폼 도입 문의드립니다",
                 """
                 안녕하세요. 샘플건설 안전보건팀 서샘플 차장입니다.

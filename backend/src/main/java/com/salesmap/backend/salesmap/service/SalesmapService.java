@@ -11,9 +11,6 @@ import com.salesmap.backend.schedule.entity.ScheduleDeletionAudit;
 import com.salesmap.backend.schedule.repository.ScheduleDeletionAuditRepository;
 import com.salesmap.backend.schedule.repository.ScheduleRepository;
 import com.salesmap.backend.schedule.service.ScheduleConflictService;
-import com.salesmap.backend.salesmap.client.SalesmapClient;
-import com.salesmap.backend.salesmap.client.dto.SalesmapApiRegisterRequest;
-import com.salesmap.backend.salesmap.client.dto.SalesmapApiRegisterResponse;
 import com.salesmap.backend.salesmap.dto.SalesmapRegisterRequest;
 import com.salesmap.backend.salesmap.dto.SalesmapRegisterResponse;
 import com.salesmap.backend.salesmap.entity.SalesmapRecord;
@@ -28,13 +25,16 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/**
+ * 메일 분석 결과를 승인해 일정으로 등록·변경·취소한다. 외부로 나가는 것은 Google Calendar 하나이고,
+ * Salesmap에는 그쪽에서 켠 캘린더 연동으로 반영된다 (직접 쓰는 API는 없다).
+ */
 @Service
 public class SalesmapService {
 
     private final SalesmapRecordRepository salesmapRecordRepository;
     private final AnalysisRepository analysisRepository;
     private final AnalysisService analysisService;
-    private final SalesmapClient salesmapClient;
     private final GoogleCalendarEventService googleCalendarEventService;
     private final ScheduleRepository scheduleRepository;
     private final ScheduleDeletionAuditRepository deletionAudits;
@@ -45,7 +45,6 @@ public class SalesmapService {
             SalesmapRecordRepository salesmapRecordRepository,
             AnalysisRepository analysisRepository,
             AnalysisService analysisService,
-            SalesmapClient salesmapClient,
             GoogleCalendarEventService googleCalendarEventService,
             ScheduleRepository scheduleRepository,
             ScheduleDeletionAuditRepository deletionAudits,
@@ -55,7 +54,6 @@ public class SalesmapService {
         this.salesmapRecordRepository = salesmapRecordRepository;
         this.analysisRepository = analysisRepository;
         this.analysisService = analysisService;
-        this.salesmapClient = salesmapClient;
         this.googleCalendarEventService = googleCalendarEventService;
         this.scheduleRepository = scheduleRepository;
         this.deletionAudits = deletionAudits;
@@ -71,19 +69,17 @@ public class SalesmapService {
 
         scheduleConflictService.validateBeforeRegister(analysis, authenticatedUserId, request.forceEnabled());
 
-        SalesmapApiRegisterResponse salesmapResult = salesmapClient.register(toSalesmapApiRegisterRequest(analysis));
-
         analysisService.approve(analysis);
         Schedule approvedSchedule = analysisService.applyApprovedScheduleAction(analysis, authenticatedUserId);
         GoogleCalendarEventResponse calendarEvent = syncCalendarByAction(analysis, approvedSchedule, authenticatedUserId);
 
         SalesmapRecord record = new SalesmapRecord(
                 analysis,
-                salesmapResult.externalRecordId(),
-                salesmapResult.requestPayload(),
-                appendCalendarPayload(salesmapResult.responsePayload(), calendarEvent),
+                calendarEvent == null ? null : calendarEvent.id(),
+                null,
+                calendarPayload(calendarEvent),
                 SalesmapRecordStatus.REGISTERED,
-                salesmapResult.registeredAt() == null ? LocalDateTime.now() : salesmapResult.registeredAt()
+                LocalDateTime.now()
         );
 
         SalesmapRecord savedRecord = salesmapRecordRepository.save(record);
@@ -102,20 +98,6 @@ public class SalesmapService {
         return salesmapRecordRepository.findByAnalysisId(analysisId).stream()
                 .map(SalesmapRegisterResponse::from)
                 .toList();
-    }
-
-    private SalesmapApiRegisterRequest toSalesmapApiRegisterRequest(Analysis analysis) {
-        return new SalesmapApiRegisterRequest(
-                analysis.getId(),
-                analysis.getSource().getId(),
-                analysis.getCustomerName(),
-                analysis.getContactName(),
-                analysis.getProductName(),
-                analysis.getAmount(),
-                analysis.getScheduleText(),
-                analysis.getFollowUpAction(),
-                analysis.getSummary()
-        );
     }
 
     private void validateAnalysisOwnership(Analysis analysis, Long authenticatedUserId) {
@@ -162,23 +144,18 @@ public class SalesmapService {
         return calendarEvent;
     }
 
-    private String appendCalendarPayload(String responsePayload, GoogleCalendarEventResponse calendarEvent) {
+    /** Google Calendar에 실제로 등록·변경한 결과만 남긴다. 캘린더를 쓰지 않았으면 null. */
+    private String calendarPayload(GoogleCalendarEventResponse calendarEvent) {
         if (calendarEvent == null) {
-            return responsePayload;
+            return null;
         }
 
-        String calendarPayload = String.format(
+        return String.format(
                 "{\"googleCalendarEventId\":\"%s\",\"googleCalendarStatus\":\"%s\",\"googleCalendarHtmlLink\":\"%s\"}",
                 nullToEmpty(calendarEvent.id()),
                 nullToEmpty(calendarEvent.status()),
                 nullToEmpty(calendarEvent.htmlLink())
         );
-
-        if (responsePayload == null || responsePayload.isBlank()) {
-            return calendarPayload;
-        }
-
-        return responsePayload + "\n" + calendarPayload;
     }
 
     private String nullToEmpty(String value) {

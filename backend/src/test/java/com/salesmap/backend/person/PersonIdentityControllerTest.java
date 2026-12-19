@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PersonIdentityControllerTest {
     final PersonIdentityService service=mock(PersonIdentityService.class);
-    CustomUserPrincipal user=new CustomUserPrincipal(7L,70L,null,null,"USER",UserStatus.ACTIVE);
+    CustomUserPrincipal user=new CustomUserPrincipal(7L,70L,null,null,"USER",UserStatus.ACTIVE,false);
     MockMvc mvc;
     @BeforeEach void setup(){
         mvc=MockMvcBuilders.standaloneSetup(new PersonIdentityController(service))

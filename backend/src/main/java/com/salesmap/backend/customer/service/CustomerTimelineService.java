@@ -98,14 +98,16 @@ public class CustomerTimelineService {
             ));
         }
 
-        if (!customerActivityRepository.existsBySalesmapRecordIdAndActivityType(record.getId(), CustomerActivityType.SALESMAP_REGISTERED)) {
+        // 일정 등록·변경·취소는 위에서 남겼으므로 일정이 없는 승인만 따로 남긴다
+        if (scheduleActivityType == null
+                && !customerActivityRepository.existsBySalesmapRecordIdAndActivityType(record.getId(), CustomerActivityType.SALESMAP_REGISTERED)) {
             customerActivityRepository.save(new CustomerActivity(
                     analysis.getSource().getUser(),
                     contact,
                     contact.getCustomerName(),
                     CustomerActivityType.SALESMAP_REGISTERED,
-                    "Salesmap 반영 완료",
-                    salesmapDescription(analysis),
+                    "승인 완료",
+                    approvalDescription(analysis),
                     analysis.getSource(),
                     analysis,
                     schedule,
@@ -290,7 +292,7 @@ public class CustomerTimelineService {
         };
     }
 
-    private String salesmapDescription(Analysis analysis) {
+    private String approvalDescription(Analysis analysis) {
         return String.join("\n", List.of(
                 "고객사: " + nullToDash(analysis.getCustomerName()),
                 "제품: " + nullToDash(analysis.getProductName()),

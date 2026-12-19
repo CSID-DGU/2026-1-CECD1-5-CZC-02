@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PersonControllerTest {
     private final PersonService people = mock(PersonService.class);
-    private CustomUserPrincipal principal = new CustomUserPrincipal(7L, 70L, null, null, "USER", UserStatus.ACTIVE);
+    private CustomUserPrincipal principal = new CustomUserPrincipal(7L, 70L, null, null, "USER", UserStatus.ACTIVE, false);
     private MockMvc mvc;
     private PersonDocument document;
 

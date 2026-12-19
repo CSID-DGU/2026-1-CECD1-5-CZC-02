@@ -123,4 +123,15 @@ class PersonHistoryServiceTest {
         assertThat(history.list("p_17",0,20,7L)).extracting(MeetingNoteDocument::noteId).containsExactly("mn_2","mn_1");
         verify(notes,never()).save(any());
     }
+    @Test void lastMeetingDatesUseLatestConfirmedNotePerPersonAndFallBackToRecordedDay() {
+        var older=note(1,"[{\"personId\":\"p_17\"}]",null);when(older.getOccurredAt()).thenReturn(LocalDateTime.of(2026,11,1,10,0));
+        var latest=note(2,"[{\"personId\":\"p_17\"}]","[{\"personId\":\"p_18\"}]");when(latest.getOccurredAt()).thenReturn(LocalDateTime.of(2026,11,12,10,0));
+        var undated=note(3,"[{\"personId\":\"p_19\"}]",null);when(undated.getCreatedAt()).thenReturn(LocalDateTime.of(2026,10,3,9,0));
+        var draft=note(4,"[{\"personId\":\"p_17\"}]",null);when(draft.getStatus()).thenReturn(MeetingNoteStatus.DRAFT);
+        when(draft.getOccurredAt()).thenReturn(LocalDateTime.of(2026,12,1,10,0));
+        when(notes.findByUserId(7L)).thenReturn(List.of(older,latest,undated,draft));
+        assertThat(history.lastMeetingDates(7L)).containsOnly(
+                entry("p_17",java.time.LocalDate.of(2026,11,12)),entry("p_18",java.time.LocalDate.of(2026,11,12)),
+                entry("p_19",java.time.LocalDate.of(2026,10,3)));
+    }
 }

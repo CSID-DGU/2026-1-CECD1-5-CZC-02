@@ -6,8 +6,6 @@ import com.salesmap.backend.salesmap.dto.SalesmapRegisterRequest;
 import com.salesmap.backend.salesmap.dto.SalesmapRegisterResponse;
 import com.salesmap.backend.salesmap.service.SalesmapService;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,8 +21,6 @@ import java.util.List;
 @RequestMapping("/api/salesmap")
 public class SalesmapController {
 
-    private static final Logger log = LoggerFactory.getLogger(SalesmapController.class);
-
     private final SalesmapService salesmapService;
 
     public SalesmapController(SalesmapService salesmapService) {
@@ -36,19 +32,9 @@ public class SalesmapController {
             @Valid @RequestBody SalesmapRegisterRequest request,
             Authentication authentication
     ) {
-        log.debug("[SALESMAP DEBUG] register entered, analysisId={}, authenticationPresent={}, principalType={}",
-                request.analysisId(),
-                authentication != null,
-                authentication == null || authentication.getPrincipal() == null
-                        ? null
-                        : authentication.getPrincipal().getClass().getName()
-        );
-
         Long authenticatedUserId = getAuthenticatedUserId(authentication);
 
-        log.debug("[SALESMAP DEBUG] register authenticatedUserId={}", authenticatedUserId);
-
-        return ApiResponse.success("Salesmap 등록 요청이 완료되었습니다.", salesmapService.register(request, authenticatedUserId));
+        return ApiResponse.success("승인한 일정을 처리했습니다.", salesmapService.register(request, authenticatedUserId));
     }
 
     @GetMapping("/analysis/{analysisId}")

@@ -12,22 +12,15 @@ import com.salesmap.backend.ai.dto.AiMinutesRequest;
 import com.salesmap.backend.ai.dto.AiMinutesResponse;
 import com.salesmap.backend.ai.dto.AiReplyDraftRequest;
 import com.salesmap.backend.ai.dto.AiReplyDraftResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-@Component
-@ConditionalOnProperty(name = "ai.module.mode", havingValue = "mock", matchIfMissing = true)
+/** 테스트용 가짜 AI. 네트워크 없이 contracts 샘플을 돌려준다. 실행 코드에는 들어가지 않는다. */
 public class MockAiClient implements AiClient {
-
-    private static final Logger log = LoggerFactory.getLogger(MockAiClient.class);
 
     // contracts/examples/meeting_note.example.json의 복사본 (backend는 실행 중에 contracts/를 읽을 수 없다)
     private static final String MEETING_NOTE_SAMPLE = "contracts-examples/meeting_note.example.json";
@@ -41,8 +34,6 @@ public class MockAiClient implements AiClient {
     public MockAiClient(AiModuleProperties aiModuleProperties, ObjectMapper objectMapper) {
         this.aiModuleProperties = aiModuleProperties;
         this.objectMapper = objectMapper;
-        log.warn("[AI_MODULE] ai.module.mode=mock — AI 모듈을 호출하지 않고 고정된 가짜 분석 결과를 반환합니다. "
-                + "실제 분석을 쓰려면 AI_MODULE_MODE=http 로 실행하세요.");
     }
 
     @Override
@@ -121,7 +112,7 @@ public class MockAiClient implements AiClient {
                 note,
                 "mock",
                 "mock",
-                "ai.module.mode=mock: AI 모듈을 호출하지 않은 샘플 회의록입니다.",
+                "테스트용 샘플 회의록입니다.",
                 List.of()
         );
     }
@@ -171,7 +162,7 @@ public class MockAiClient implements AiClient {
                 0.95,
                 "mock",
                 null,
-                "ai.module.mode=mock: AI 모듈을 호출하지 않은 고정 응답입니다."
+                "테스트용 고정 응답입니다."
         );
     }
 

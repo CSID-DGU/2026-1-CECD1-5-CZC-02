@@ -38,56 +38,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        String requestUri = request.getRequestURI();
-        boolean debugTarget = isDebugTarget(requestUri);
         String token = resolveToken(request);
 
-        if (debugTarget) {
-            log.debug("[JWT DEBUG] uri={}, authorizationHeaderPresent={}, bearerTokenPresent={}",
-                    requestUri,
-                    request.getHeader(AUTHORIZATION_HEADER) != null,
-                    token != null
-            );
-        }
-
-        boolean validToken = token != null && jwtTokenProvider.validateToken(token);
-
-        if (debugTarget) {
-            log.debug("[JWT DEBUG] uri={}, tokenValid={}", requestUri, validToken);
-        }
-
-        if (validToken) {
+        if (token != null && jwtTokenProvider.validateToken(token)) {
             try {
-                Long userId = jwtTokenProvider.getUserId(token);
-                UserDetails userDetails = customUserDetailsService.loadUserById(userId);
+                UserDetails userDetails = customUserDetailsService.loadForToken(
+                        jwtTokenProvider.getUserId(token),
+                        jwtTokenProvider.getIssuedAtEpochSeconds(token)
+                );
 
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,
                         userDetails.getAuthorities()
-                );
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-
-                if (debugTarget) {
-                    log.debug("[JWT DEBUG] uri={}, authenticationSet=true, userId={}, principalType={}",
-                            requestUri,
-                            userId,
-                            userDetails.getClass().getName()
-                    );
-                }
+                ));
             } catch (RuntimeException exception) {
+                // 없는 계정·사용 중지·옛 토큰은 로그인하지 않은 요청으로 처리한다 (401)
                 SecurityContextHolder.clearContext();
-
-                if (debugTarget) {
-                    log.debug("[JWT DEBUG] uri={}, authenticationSet=false, reason={}",
-                            requestUri,
-                            exception.getMessage(),
-                            exception
-                    );
-                }
+                log.debug("로그인 토큰을 받지 않습니다. reason={}", exception.getMessage());
             }
-        } else if (debugTarget) {
-            log.debug("[JWT DEBUG] uri={}, authenticationSet=false", requestUri);
         }
 
         filterChain.doFilter(request, response);
@@ -101,9 +70,5 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         return null;
-    }
-
-    private boolean isDebugTarget(String requestUri) {
-        return "/api/salesmap/register".equals(requestUri) || "/api/analysis".equals(requestUri);
     }
 }

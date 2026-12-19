@@ -8,8 +8,6 @@ import com.salesmap.backend.ai.config.AiModuleProperties;
 import com.salesmap.backend.minutes.client.AttendeeMention;
 import com.salesmap.backend.minutes.client.IdentityResolutionClient;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -22,10 +20,8 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 
-/** B 호출 인터페이스를 구현한다. HTTP 모드만 실제 A API를 우선 사용하고 B 파일은 수정하지 않는다. */
+/** 회의록이 부르는 인물 식별. 본인 인물 대장을 AI 모듈에 넘겨 비교한다. */
 @Component
-@Primary
-@ConditionalOnProperty(name = "ai.module.mode", havingValue = "http")
 public class PersonIdentityResolutionClient implements IdentityResolutionClient {
     private static final Set<String> CHANNELS = Set.of("EMAIL", "JANDI", "KAKAO", "PHONE", "OPEN_MARKET", "MEETING");
     private final PersonService people;

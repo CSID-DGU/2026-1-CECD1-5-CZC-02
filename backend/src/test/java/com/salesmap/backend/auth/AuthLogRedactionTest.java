@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.salesmap.backend.auth.controller.AuthController;
 import com.salesmap.backend.auth.dto.AuthResponse;
 import com.salesmap.backend.auth.dto.LoginRequest;
+import com.salesmap.backend.auth.dto.PasswordChangeRequest;
 import com.salesmap.backend.auth.dto.SignupRequest;
 import com.salesmap.backend.auth.service.AuthService;
 import com.salesmap.backend.global.exception.GlobalExceptionHandler;
@@ -135,10 +136,7 @@ class AuthLogRedactionTest {
         var auth = new AuthResponse("Bearer", TOKEN, 3600L, null);
         assertThat(login.toString() + signup + ApiResponse.success(auth))
                 .doesNotContain(EMAIL, PASSWORD, TOKEN, signup.name()).contains("REDACTED");
-        assertThat(new com.salesmap.backend.user.dto.UserCreateRequest(EMAIL, "가상로그검사", PASSWORD).toString())
-                .doesNotContain(EMAIL, PASSWORD).contains("REDACTED");
-        assertThat(new com.salesmap.backend.integration.dto.IntegrationCreateRequest("GMAIL", EMAIL, TOKEN, TOKEN, null).toString())
-                .doesNotContain(EMAIL, TOKEN).contains("REDACTED");
+        assertThat(new PasswordChangeRequest(PASSWORD, PASSWORD).toString()).doesNotContain(PASSWORD).contains("REDACTED");
         assertThat(json.readValue(json.writeValueAsString(login), LoginRequest.class)).isEqualTo(login);
         assertThat(json.readTree(json.writeValueAsString(auth)).get("accessToken").asText()).isEqualTo(TOKEN);
     }

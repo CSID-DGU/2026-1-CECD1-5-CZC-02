@@ -128,7 +128,7 @@ public class GoogleCalendarEventService {
 
     private String buildDescription(Analysis analysis, Schedule schedule) {
         StringBuilder builder = new StringBuilder();
-        appendLine(builder, "출처", "SALESMAP 활동 자동화 AI Agent");
+        appendLine(builder, "출처", "SalesBreeze");
         if (analysis != null) {
             appendLine(builder, "분석 번호", analysis.getId());
             appendLine(builder, "고객사", analysis.getCustomerName());

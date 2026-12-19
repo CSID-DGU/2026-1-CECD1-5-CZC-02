@@ -139,7 +139,7 @@ public class HttpGoogleCalendarClient implements GoogleCalendarClient {
 
     private Map<String, Object> toGoogleEventBody(GoogleCalendarEventRequest request) {
         return Map.of(
-                "summary", nullToDefault(request.summary(), "Salesmap 일정"),
+                "summary", nullToDefault(request.summary(), "영업 일정"),
                 "description", nullToDefault(request.description(), ""),
                 "start", Map.of(
                         "dateTime", toOffsetDateTime(request.startDateTime()),

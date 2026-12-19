@@ -17,9 +17,9 @@ public class OpenApiConfig {
     public OpenAPI openAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("SALESMAP AI Agent API")
+                        .title("SalesBreeze API")
                         .version("v1")
-                        .description("SALESMAP 활동 자동화 AI Agent Backend API"))
+                        .description("SalesBreeze 영업 활동 자동화 백엔드 API"))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
                                 .name(BEARER_AUTH)

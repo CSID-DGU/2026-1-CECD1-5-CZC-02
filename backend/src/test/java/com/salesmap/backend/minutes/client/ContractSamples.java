@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * 가짜 구현이 돌려줄 contracts/examples 샘플. backend는 실행 중에 contracts/를 읽을 수 없어서
- * src/main/resources/contracts-examples/에 복사본을 두고, 원본과 같은지는 ContractSamplesSyncTest가 검사한다.
+ * src/test/resources/contracts-examples/에 복사본을 두고, 원본과 같은지는 ContractSamplesSyncTest가 검사한다.
  */
 final class ContractSamples {
 

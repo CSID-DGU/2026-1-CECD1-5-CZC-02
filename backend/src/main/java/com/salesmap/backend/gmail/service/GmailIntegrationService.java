@@ -1060,7 +1060,7 @@ public class GmailIntegrationService {
 
     private void rejectInDemoMode(Long userId) {
         if (demoMailbox.isDemoUser(userId)) {
-            throw new IllegalArgumentException("데모 모드에서는 가짜 메일 계정이 연결되어 있습니다. 실제 Gmail을 연결하려면 개발자 설정에서 데모 모드를 끄세요.");
+            throw new IllegalArgumentException("데모 모드에서는 가짜 메일 계정이 연결되어 있습니다. 실제 Gmail을 연결하려면 설정에서 데모 모드를 끄세요.");
         }
     }
 
@@ -1068,7 +1068,7 @@ public class GmailIntegrationService {
         if (isBlank(properties.getClientId())
                 || isBlank(properties.getClientSecret())
                 || isBlank(properties.getRedirectUri())) {
-            throw new IllegalStateException("Gmail OAuth 설정이 필요합니다.");
+            throw new IllegalArgumentException("이 서버에는 Google 연결 설정이 없습니다. 관리자에게 요청해 주세요. (서버 .env의 GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET)");
         }
     }
 

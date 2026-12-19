@@ -11,6 +11,7 @@ import com.salesmap.backend.source.entity.Source;
 import com.salesmap.backend.source.entity.SourceType;
 import com.salesmap.backend.source.repository.SourceRepository;
 import com.salesmap.backend.user.entity.User;
+import com.salesmap.backend.user.entity.UserStatus;
 import com.salesmap.backend.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,7 +73,7 @@ public class AutoPipelineService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void restoreEnabledUsers() {
-        userRepository.findByAutoPipelineEnabledTrue()
+        userRepository.findByAutoPipelineEnabledTrueAndStatus(UserStatus.ACTIVE)
                 .forEach(user -> enabledUserIds.add(user.getId()));
         log.info("[AUTO_PIPELINE] restored enabled users={}", enabledUserIds);
     }

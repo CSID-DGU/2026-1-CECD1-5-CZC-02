@@ -54,6 +54,16 @@ class PersonMergeServiceTest {
         merges.undo("p_17",result.mergeId(),undoBody(),7L,70L);
         assertThat(people.forResolution(7L)).hasSize(2).allSatisfy(p -> assertThat(p.companyHistory()).noneMatch(h -> h.company().equals("가상회사_다른소속")));
     }
+    @Test void registeredGroupsMergedPersonUnderTheRepresentative() {
+        ReflectionTestUtils.setField(source,"createdAt",LocalDateTime.of(2026,3,1,9,0));
+        ReflectionTestUtils.setField(target,"createdAt",LocalDateTime.of(2026,5,1,9,0));
+        assertThat(people.registered(7L)).extracting(PersonService.Registered::personId).containsExactly("p_17","p_18");
+        merges.merge("p_17",body(),7L,70L);
+        assertThat(people.registered(7L)).singleElement().satisfies(person -> {
+            assertThat(person.allIds()).containsExactly("p_17","p_18");
+            assertThat(person.registeredOn()).isEqualTo(java.time.LocalDate.of(2026,5,1));
+        });
+    }
     @Test void explicitMergeKeepsOriginalsUnionsRegisteredCluesAndAuditWithoutInventingCompanyHistory() throws Exception {
         String sourceOriginal=source.getDocument(),targetOriginal=target.getDocument();
         var result=merges.merge("p_17",body(),7L,70L);
